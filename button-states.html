@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>按钮的 6 种状态</title>
+<style>
+  :root{
+    /* 沿用计算器原配色 */
+    --bg1:#f4f7fb; --bg2:#eef2f9; --card:#ffffff; --ink:#1f2933; --muted:#6b7280;
+    --line:#e4e9f0; --accent:#2563eb; --accent-d:#1d4ed8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:linear-gradient(160deg,var(--bg1),var(--bg2));
+    color:var(--ink);
+    display:flex;justify-content:center;
+    padding:40px 18px 60px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{width:100%;max-width:600px}
+
+  /* 标题 */
+  .head{text-align:center;margin-bottom:24px}
+  .head h1{font-size:26px;font-weight:750;letter-spacing:.5px;color:var(--ink)}
+  .head h1 b{color:var(--accent)}
+  .head p{margin-top:8px;font-size:13px;color:var(--muted)}
+  .head .bar{width:44px;height:4px;border-radius:4px;background:var(--accent);margin:14px auto 0}
+
+  /* 演示台 */
+  .stage{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    box-shadow:0 10px 30px rgba(30,41,59,.08);
+    padding:44px 24px 34px;text-align:center;margin-bottom:18px;
+  }
+  .stage-hd{font-size:12px;font-weight:600;letter-spacing:.5px;color:#94a3b8;margin-bottom:26px}
+
+  /* 主按钮：完全沿用计算器 .go 主操作按钮形态 */
+  .demo-btn{
+    position:relative;
+    min-width:132px;padding:13px 30px;
+    font-size:16px;font-weight:600;color:#fff;
+    background:var(--accent);border:none;border-radius:10px;
+    cursor:pointer;white-space:nowrap;font-family:inherit;
+    outline:none;transition:background .12s,transform .08s,box-shadow .12s;
+    -webkit-user-select:none;user-select:none;touch-action:manipulation;
+  }
+
+  /* 默认 */
+  .demo-btn[data-state="default"]{background:var(--accent)}
+  /* 悬停 */
+  .demo-btn[data-state="hover"]{background:var(--accent-d)}
+  /* 按下 */
+  .demo-btn[data-state="press"]{background:var(--accent-d);transform:translateY(1px);
+    box-shadow:inset 0 2px 5px rgba(0,0,0,.25)}
+  /* 禁用 */
+  .demo-btn[data-state="disabled"]{background:#cbd5e1;color:#f8fafc;cursor:not-allowed}
+  /* 加载 */
+  .demo-btn[data-state="loading"]{background:var(--accent);cursor:not-allowed}
+  .demo-btn[data-state="loading"]:hover{background:var(--accent)}
+  .spinner{
+    width:14px;height:14px;border:2px solid rgba(255,255,255,.45);
+    border-top-color:#fff;border-radius:50%;display:inline-block;
+    margin-right:8px;vertical-align:-2px;animation:spin .75s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  /* 聚焦 */
+  .demo-btn[data-state="focus"]{box-shadow:0 0 0 3px rgba(37,99,235,.35)}
+
+  /* 当前状态说明 */
+  .status-line{margin-top:30px;font-size:14px;color:var(--muted)}
+  .status-line b{color:var(--ink);font-size:16px;font-weight:750}
+  .status-line .sep{color:#cbd5e1;margin:0 8px}
+
+  /* 控制面板 */
+  .panel{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    box-shadow:0 10px 30px rgba(30,41,59,.06);
+    padding:18px 20px 20px;
+  }
+  .panel-hd{font-size:12px;font-weight:600;letter-spacing:.5px;color:#94a3b8;margin-bottom:14px}
+  /* 禁用开关 */
+  .disable-row{display:flex;align-items:center;justify-content:space-between;
+    padding:0 2px 16px;margin-bottom:16px;border-bottom:1px dashed var(--line)}
+  .disable-row .label{font-size:14px;font-weight:600;color:var(--ink)}
+  .disable-row .hint2{font-size:12px;color:var(--muted);margin-left:6px;font-weight:400}
+  .switch{position:relative;width:46px;height:26px;flex:none}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;inset:0;background:#cbd5e1;border-radius:26px;cursor:pointer;transition:.2s}
+  .slider:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;
+    background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .switch input:checked + .slider{background:var(--accent)}
+  .switch input:checked + .slider:before{transform:translateX(20px)}
+
+  /* 状态指示灯(只显示,不点击) */
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .tab{
+    padding:10px 8px;font-size:14px;font-weight:600;color:var(--muted);
+    background:#f8fafc;border:1px solid var(--line);border-radius:9px;
+    text-align:center;transition:all .15s;
+  }
+  .tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .tab .n{display:inline-block;width:19px;height:19px;line-height:19px;text-align:center;
+    font-size:11px;border-radius:50%;background:rgba(37,99,235,.12);color:var(--accent);
+    margin-right:6px}
+  .tab.active .n{background:rgba(255,255,255,.25);color:#fff}
+
+  @media (max-width:480px){.tabs{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <h1>按钮的 <b>6</b> 种状态</h1>
+      <p>状态随你的操作自动变化 · 鼠标移上去 / 按住 / 点击 / Tab 选中</p>
+      <div class="bar"></div>
+    </div>
+
+    <!-- 演示台：只有一个按钮，状态由真实交互驱动 -->
+    <div class="stage">
+      <div class="stage-hd">按钮预览</div>
+      <button class="demo-btn" id="demoBtn" data-state="default">计算</button>
+      <div class="status-line">
+        当前状态 <b id="stName">默认</b><span class="sep">·</span><span id="stDesc">还没碰它</span>
+      </div>
+    </div>
+
+    <!-- 控制面板 -->
+    <div class="panel">
+      <div class="panel-hd">状态指示（随操作自动变化）</div>
+
+      <div class="disable-row">
+        <div><span class="label">禁用按钮</span><span class="hint2">开启后不可交互</span></div>
+        <label class="switch">
+          <input type="checkbox" id="disableToggle">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="tabs" id="tabs">
+        <div class="tab active" data-state="default"><span class="n">1</span>默认</div>
+        <div class="tab" data-state="hover"><span class="n">2</span>悬停</div>
+        <div class="tab" data-state="press"><span class="n">3</span>按下</div>
+        <div class="tab" data-state="disabled"><span class="n">4</span>禁用</div>
+        <div class="tab" data-state="loading"><span class="n">5</span>加载</div>
+        <div class="tab" data-state="focus"><span class="n">6</span>聚焦</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var btn      = document.getElementById('demoBtn');
+    var stName   = document.getElementById('stName');
+    var stDesc   = document.getElementById('stDesc');
+    var toggle   = document.getElementById('disableToggle');
+    var tabs     = [].slice.call(document.querySelectorAll('.tab'));
+
+    // 交互标志
+    var isDisabled  = false;  // 开关控制
+    var isLoading   = false;  // 点击后进入加载
+    var pointerDown = false;  // 鼠标/手指按住
+    var pointerIn   = false;  // 指针在按钮上
+    var isFocused   = false;  // 键盘 Tab 聚焦
+
+    var TEXT={
+      default : {name:'默认',desc:'还没碰它'},
+      hover   : {name:'悬停',desc:'鼠标放上去'},
+      press   : {name:'按下',desc:'按住没松手'},
+      disabled: {name:'禁用',desc:'现在不让点'},
+      loading : {name:'加载',desc:'点完在等结果'},
+      focus   : {name:'聚焦',desc:'用 Tab 键选中'}
+    };
+
+    // 按优先级计算当前应显示的状态
+    function currentState(){
+      if(isDisabled)  return 'disabled';
+      if(isLoading)   return 'loading';
+      if(pointerDown) return 'press';
+      if(pointerIn)   return 'hover';
+      if(isFocused)   return 'focus';
+      return 'default';
+    }
+
+    function render(){
+      var s = currentState();
+      btn.dataset.state = s;
+      btn.innerHTML = (s==='loading') ? '<span class="spinner"></span>计算' : '计算';
+
+      // 禁用/加载态程序性不可点
+      if(isDisabled || isLoading) btn.setAttribute('disabled','');
+      else btn.removeAttribute('disabled');
+
+      stName.textContent = TEXT[s].name;
+      stDesc.textContent = TEXT[s].desc;
+      tabs.forEach(function(t){ t.classList.toggle('active', t.dataset.state===s); });
+    }
+
+    // ---- 鼠标/触摸交互驱动 ----
+    btn.addEventListener('mouseenter', function(){ if(!isDisabled && !isLoading){ pointerIn=true;  render(); }});
+    btn.addEventListener('mouseleave', function(){ pointerIn=false; pointerDown=false; render(); });
+    btn.addEventListener('mousedown',  function(){ if(!isDisabled && !isLoading){ pointerDown=true; render(); }});
+    window.addEventListener('mouseup', function(){ if(pointerDown){ pointerDown=false; render(); }});
+    btn.addEventListener('touchstart', function(){ if(!isDisabled && !isLoading){ pointerDown=true; pointerIn=true; render(); }},{passive:true});
+    window.addEventListener('touchend',function(){ if(pointerDown){ pointerDown=false; pointerIn=false; render(); }});
+
+    // 点击 -> 加载态 -> 1.8s 后恢复
+    btn.addEventListener('click', function(){
+      if(isDisabled || isLoading) return;
+      isLoading=true;
+      render();
+      setTimeout(function(){
+        isLoading=false;
+        render();
+      },1800);
+    });
+
+    // 键盘聚焦
+    btn.addEventListener('focus', function(){ if(!isDisabled){ isFocused=true;  render(); }});
+    btn.addEventListener('blur',  function(){ isFocused=false; render(); });
+
+    // 禁用开关
+    toggle.addEventListener('change', function(){
+      isDisabled = toggle.checked;
+      if(isDisabled){ pointerIn=false; pointerDown=false; }
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

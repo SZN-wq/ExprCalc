@@ -1,0 +1,50 @@
+{
+  "name": "calculator-desktop",
+  "version": "26.2.15",
+  "description": "Calculator 计算台 - Windows 桌面版",
+  "main": "main.js",
+  "author": "Calculator",
+  "build": {
+    "appId": "com.calculator.desktop",
+    "productName": "Calculator",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Calculator 计算台",
+      "deleteAppDataOnUninstall": false,
+      "installerLanguages": [
+        "zh_CN",
+        "en_US"
+      ],
+      "language": "2052"
+    }
+  },
+  "scripts": {
+    "build": "electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "electron": "30.0.0",
+    "electron-builder": "24.13.3"
+  }
+}

@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>File Saver 扩展 · 限定扩展名功能说明</title>
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --card: #ffffff;
+    --border: #e3e8f0;
+    --text: #1f2733;
+    --muted: #6b7686;
+    --blue: #4C97FF;
+    --blue-dark: #3373CC;
+    --green: #2f9e44;
+    --green-bg: #eaf7ec;
+    --red: #d63a32;
+    --red-bg: #fdecea;
+    --amber: #b8860b;
+    --amber-bg: #fffbf0;
+    --code-bg: #f0f3f8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 20px 72px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 940px; margin: 0 auto; }
+  h1 { font-size: 25px; margin: 0 0 6px; letter-spacing: -.3px; }
+  .sub { color: var(--muted); font-size: 14px; margin-bottom: 26px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 22px 24px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(16,24,40,.04);
+  }
+  h2 { font-size: 16.5px; margin: 0 0 14px; display: flex; align-items: center; gap: 9px; }
+  h2 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); flex-shrink: 0; }
+  h3 { font-size: 14.5px; margin: 18px 0 8px; color: #33415c; }
+  code {
+    background: var(--code-bg); padding: 1.5px 6px; border-radius: 5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px; color: #b3306b;
+  }
+  pre {
+    background: #1e2430; color: #d8dee9; padding: 14px 16px; border-radius: 9px;
+    overflow-x: auto; font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 12.5px; line-height: 1.6; margin: 10px 0;
+  }
+  pre .k { color: #c792ea; } pre .s { color: #c3e88d; } pre .c { color: #7d8799; font-style: italic; }
+  pre .f { color: #82aaff; } pre .n { color: #f78c6c; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: #f8fafc; font-weight: 600; font-size: 12.5px; color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+  .tag {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 20px;
+    font-weight: 600; white-space: nowrap;
+  }
+  .tag.keep { background: #e7f0ff; color: var(--blue-dark); }
+  .tag.orig { background: #eef1f5; color: #5c6b80; }
+  .demo-row { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; margin-bottom: 11px; }
+  input[type=text] {
+    flex: 1; min-width: 190px; padding: 9px 12px; font-size: 14px;
+    border: 1px solid var(--border); border-radius: 8px; outline: none;
+    font-family: inherit; transition: border-color .15s;
+  }
+  input[type=text]:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(76,151,255,.12); }
+  select {
+    padding: 9px 12px; font-size: 14px; border: 1px solid var(--border);
+    border-radius: 8px; background: #fff; font-family: inherit; cursor: pointer;
+  }
+  button {
+    padding: 9px 16px; font-size: 14px; border-radius: 8px; border: 1px solid var(--border);
+    background: #fff; color: var(--text); cursor: pointer; font-family: inherit;
+    transition: all .15s; font-weight: 500;
+  }
+  button:hover { border-color: var(--blue); color: var(--blue-dark); }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  button.primary:hover { background: var(--blue-dark); border-color: var(--blue-dark); color: #fff; }
+  .out {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px 14px; font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 13px; min-height: 20px; white-space: pre-wrap; word-break: break-all; line-height: 1.7;
+  }
+  .ok { color: var(--green); font-weight: 700; }
+  .no { color: var(--red); font-weight: 700; }
+  .note {
+    border-left: 3px solid var(--amber); background: var(--amber-bg);
+    padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 13.5px; color: #6a5010;
+    margin-top: 14px;
+  }
+  .flow { display: flex; flex-direction: column; gap: 0; margin: 14px 0; }
+  .gate {
+    border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; background: #fbfcfe;
+  }
+  .gate .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; border-radius: 50%; background: var(--blue); color: #fff;
+    font-size: 12px; font-weight: 700; margin-right: 8px; vertical-align: middle;
+  }
+  .gate b { font-size: 14.5px; }
+  .arrowdown { text-align: center; color: var(--muted); font-size: 18px; line-height: 1; padding: 6px 0; }
+  .split { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+  .pill { display:inline-block; font-size:12px; padding:1px 7px; border-radius:5px; margin:1px 2px 1px 0; }
+  .pill.y { background: var(--green-bg); color: var(--green); font-weight:600; }
+  .pill.n { background: var(--red-bg); color: var(--red); font-weight:600; }
+  ul { margin: 8px 0 0; padding-left: 20px; font-size: 14px; }
+  li { margin-bottom: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px,1fr)); gap: 11px; }
+  .mini { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+  .mini b { font-size: 13px; display: block; margin-bottom: 4px; }
+  .mini span { font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+  .kv { font-size:13.5px; }
+  .kv b { display:inline-block; min-width:132px; color:#4a5568; font-weight:600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>File Saver 扩展 · 加载参数说明</h1>
+  <div class="sub">所有加载积木都支持 <code>并等待</code>、<code>强制校验</code>、<code>多选</code> 三个可选行为</div>
+
+  <!-- ============ 1. 积木一览 ============ -->
+  <div class="card">
+    <h2><span class="dot"></span>6 个加载积木</h2>
+    <p style="margin:0 0 14px;font-size:13.5px;color:var(--muted)">
+      每个加载积木都是 <code>并等待</code> 形态：脚本会停在积木上，直到文件读完或用户取消。
+    </p>
+    <table>
+      <thead><tr><th style="width:38%">积木</th><th style="width:20%">限定扩展名</th><th style="width:20%">强制校验</th><th>多选</th></tr></thead>
+      <tbody>
+        <tr><td>加载文本文件</td><td><span class="tag keep">有</span></td><td><span class="tag keep">有</span></td><td><span class="tag keep">有</span></td></tr>
+        <tr><td>加载文件（base64）</td><td><span class="tag keep">有</span></td><td><span class="tag keep">有</span></td><td><span class="tag keep">有</span></td></tr>
+        <tr><td>加载文件（data:URL）</td><td><span class="tag keep">有</span></td><td><span class="tag keep">有</span></td><td><span class="tag keep">有</span></td></tr>
+        <tr><td>加载 JSON 文件</td><td><span class="tag orig">无</span></td><td><span class="tag orig">无</span></td><td><span class="tag keep">有</span></td></tr>
+        <tr><td>加载 JSON 数组文件</td><td><span class="tag orig">无</span></td><td><span class="tag orig">无</span></td><td><span class="tag keep">有</span></td></tr>
+        <tr><td>加载 CSV 文件</td><td><span class="tag orig">无</span></td><td><span class="tag orig">无</span></td><td><span class="tag keep">有</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ============ 2. 多选 ============ -->
+  <div class="card">
+    <h2><span class="dot"></span>多选：框选多个文件</h2>
+    <p style="margin:0 0 14px;font-size:13.5px;color:var(--muted)">
+      <code>多选</code> 下拉选「是」时，文件选择框变为多选模式，可以 <code>Ctrl</code> / <code>Shift</code> 框选多个文件。
+    </p>
+
+    <h3>各类型的多选合并规则</h3>
+    <table>
+      <thead><tr><th style="width:30%">类型</th><th>多选时怎么合并</th></tr></thead>
+      <tbody>
+        <tr><td>文本 / CSV</td><td>各文件内容用换行连接，<b>每行一个文件</b>；文件<b>内部自带的换行</b>会替换成字面量 <code>\n</code>（反斜杠+n 两个字符）</td></tr>
+        <tr><td>base64 / data:URL</td><td>各文件编码结果用换行连接，<b>每行一个文件</b></td></tr>
+        <tr><td>JSON</td><td>每个文件解析成一个对象，合成一个<b>数组</b>；<code>键[KEY]的值</code> 则每行一个文件</td></tr>
+        <tr><td>JSON 数组</td><td>所有文件的数组<b>拼接</b>成一个大数组</td></tr>
+        <tr><td>文件名（所有类型）</td><td>文件名用换行连接，<b>每行一个文件名</b></td></tr>
+      </tbody>
+    </table>
+
+    <div class="note">
+      <b>提示：</b>多选=否时行为与从前完全一致（单文件），所以老脚本不受影响。
+    </div>
+
+    <h3>换行转义的效果</h3>
+    <p style="margin:0 0 10px;font-size:13.5px;color:var(--muted)">
+      选了 <code>a.txt</code>（内容两行）和 <code>b.txt</code>（内容一行）两个文件：
+    </p>
+    <table>
+      <thead><tr><th style="width:16%">多选</th><th style="width:34%">内容结果</th><th>行数</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><b>是</b></td>
+          <td><code>第一行\n第二行<br>唯一一行</code></td>
+          <td><b>2 行</b> = 文件数 ✓</td>
+        </tr>
+        <tr>
+          <td><b>否</b></td>
+          <td><code>第一行<br>第二行<br>唯一一行</code></td>
+          <td>3 行（单文件原样）</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note">
+      <b>为什么这么做：</b>多选的核心价值是「每行一个文件」，这样才能把第 N 行和第 N 个文件名一一对应。
+      如果文件内部带换行就会破坏这个对应关系，所以多选时把内部换行转义掉。
+      <b>多选=否时只有一个文件，不存在对应问题，因此保持原样不做转义。</b>
+    </div>
+  </div>
+
+  <!-- ============ 3. 扩展名解析 ============ -->
+  <div class="card">
+    <h2><span class="dot"></span>限定扩展名：支持逗号分隔多个</h2>
+    <p style="margin:0 0 14px;font-size:13.5px;color:var(--muted)">
+      <code>EXTENSION</code> 填写的扩展名可以<b>用逗号分隔多个</b>，前后空格会自动去掉，也<b>不再要求必须带点</b>。
+    </p>
+    <pre><span class="f">parseExtensions</span>(extension) {
+  <span class="k">const</span> str = <span class="f">String</span>(extension ?? <span class="s">''</span>).<span class="f">trim</span>();
+  <span class="k">if</span> (str === <span class="s">''</span>) <span class="k">return</span> [];              <span class="c">// 空 → 不限制</span>
+  <span class="k">const</span> out = [];
+  <span class="k">for</span> (<span class="k">const</span> raw <span class="k">of</span> str.<span class="f">split</span>(<span class="s">','</span>)) {
+    <span class="k">const</span> part = <span class="f">String</span>(raw).<span class="f">trim</span>();        <span class="c">// 去掉逗号前后空格</span>
+    <span class="k">if</span> (part === <span class="s">''</span>) <span class="k">continue</span>;
+    <span class="k">const</span> idx = part.<span class="f">lastIndexOf</span>(<span class="s">'.'</span>);
+    <span class="k">const</span> ext = (idx &gt;= <span class="n">0</span> ? part.<span class="f">slice</span>(idx + <span class="n">1</span>) : part)  <span class="c">// 不要求带点</span>
+                .<span class="f">trim</span>().<span class="f">toLowerCase</span>();
+    <span class="k">if</span> (ext &amp;&amp; !out.<span class="f">includes</span>(ext)) out.<span class="f">push</span>(ext);  <span class="c">// 去重</span>
+  }
+  <span class="k">return</span> out;
+}</pre>
+    <table>
+      <thead><tr><th style="width:32%">你填的内容</th><th style="width:32%">解析结果</th><th>效果</th></tr></thead>
+      <tbody>
+        <tr><td><code>''</code>（空）</td><td><code>[]</code></td><td><span class="pill n">不限制</span></td></tr>
+        <tr><td><code>jpg</code></td><td><code>['jpg']</code></td><td><span class="pill y">限制 .jpg</span>（不用带点）</td></tr>
+        <tr><td><code>jpg,png</code></td><td><code>['jpg','png']</code></td><td><span class="pill y">同时限制两种</span></td></tr>
+        <tr><td><code>jpg , png</code></td><td><code>['jpg','png']</code></td><td><span class="pill y">空格自动去掉</span></td></tr>
+        <tr><td><code>.jpg,.png</code></td><td><code>['jpg','png']</code></td><td><span class="pill y">带点也行</span></td></tr>
+        <tr><td><code>JPG</code></td><td><code>['jpg']</code></td><td><span class="pill y">转小写</span></td></tr>
+        <tr><td><code>a.b.txt</code></td><td><code>['txt']</code></td><td><span class="pill y">取最后一段</span></td></tr>
+        <tr><td><code>jpg,,png,</code></td><td><code>['jpg','png']</code></td><td><span class="pill y">空片段丢弃</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ============ 4. 强制校验 ============ -->
+  <div class="card">
+    <h2><span class="dot"></span>强制校验：要不要真的拦住</h2>
+    <p style="margin:0 0 14px;font-size:13.5px;color:var(--muted)">
+      文件框的 <code>accept</code> 只是<b>软筛选</b>，用户可以下拉切到「所有文件」强行选别的类型。
+      <code>强制校验</code> 下拉决定要不要在选中后真的拦住。
+    </p>
+    <table>
+      <thead><tr><th style="width:18%">强制校验</th><th style="width:26%">accept 软筛选</th><th style="width:26%">选中后硬校验</th><th>不符时</th></tr></thead>
+      <tbody>
+        <tr><td><b>是</b>（默认）</td><td>生效</td><td>生效</td><td>弹窗提示 + 撤回，<code>文件成功加载？</code>=假</td></tr>
+        <tr><td><b>否</b></td><td>生效（仅筛选提示）</td><td><span class="pill n">跳过</span></td><td>照常加载，<code>文件成功加载？</code>=真</td></tr>
+      </tbody>
+    </table>
+    <div class="note">
+      <b>多选 + 强制校验：</b>逐个文件校验，只要<b>任意一个</b>不符就<b>整批撤回</b>，提示里会列出所有不符的文件名。
+    </div>
+  </div>
+
+  <!-- ============ 5. 在线试 ============ -->
+  <div class="card">
+    <h2><span class="dot"></span>在线试一下</h2>
+    <div class="demo-row">
+      <input type="text" id="ext" value="jpg,png" placeholder="填扩展名，如 jpg,png">
+      <button class="primary" onclick="run()">检查</button>
+    </div>
+    <div class="out" id="out"></div>
+  </div>
+
+  <!-- ============ 6. 结果查询 ============ -->
+  <div class="card">
+    <h2><span class="dot"></span>怎么知道加载成没成功</h2>
+    <div class="grid">
+      <div class="mini"><b>文件成功加载？</b><span>最近一次加载的真实结果。成功为真，取消/扩展名不符/读取失败/解析失败为假。不会自动过期。</span></div>
+      <div class="mini"><b>用户取消？</b><span>区分「用户自己点了取消」和「真的出错了」。取消时可以不弹错误提示、直接跳过。</span></div>
+    </div>
+    <div class="note">
+      <b>失败即清空：</b>每次<b>开始</b>加载时都会先清空上一次的内容和文件名，所以加载失败（包括取消）后
+      读到的<b>一定是空值</b>，不会把上一次的数据误当成这次的结果。脚本里请先判断 <code>文件成功加载？</code> 再使用内容。
+    </div>
+    <table style="margin-top:14px">
+      <thead><tr><th style="width:40%">结果</th><th style="width:30%">文件成功加载？</th><th>用户取消？</th></tr></thead>
+      <tbody>
+        <tr><td>加载成功</td><td><span class="ok">真</span></td><td>假</td></tr>
+        <tr><td>用户取消（点取消/关闭/Esc）</td><td>假</td><td><span class="ok">真</span></td></tr>
+        <tr><td>其他失败（扩展名不符、读取/解析失败）</td><td>假</td><td>假</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ============ 7. 边界 ============ -->
+  <div class="card">
+    <h2><span class="dot"></span>要知道的边界</h2>
+    <ul>
+      <li><b>多选=是时，文本/CSV/JSON值/文件名的换行被转义了。</b>文件内部自带的换行会变成字面量 <code>\n</code>（反斜杠+n），
+        所以<b>内容的行数严格等于文件数</b>，可以放心按行拆分对应到文件名。
+        注意 <code>\r\n</code>（Windows）和 <code>\r</code>（旧 Mac）也都会统一转成 <code>\n</code>。
+        <b>多选=否时不做这个处理</b>，内容保持原样。</li>
+      <li><b>加载的数据是「已经读进内存」的副本。</b>多选时所有文件都读完了才继续往下跑，
+        文件很大时（几百 MB）可能吃满内存，建议先用多选+强制校验过滤掉不该读的。</li>
+    </ul>
+  </div>
+
+  <div style="text-align:center;color:var(--muted);font-size:12.5px;margin-top:26px">
+    File Saver 扩展 · 加载参数说明
+  </div>
+</div>
+
+<script>
+// ===== 与扩展内 parseExtensions 完全一致的实现 =====
+function parseExtensions(extension) {
+  const str = String(extension == null ? '' : extension).trim();
+  if (str === '') return [];
+  const out = [];
+  for (const raw of str.split(',')) {
+    const part = String(raw).trim();
+    if (part === '') continue;
+    const idx = part.lastIndexOf('.');
+    const ext = (idx >= 0 ? part.slice(idx + 1) : part).trim().toLowerCase();
+    if (ext && !out.includes(ext)) out.push(ext);
+  }
+  return out;
+}
+// ===== 与扩展内 buildAccept 完全一致 =====
+function buildAccept(defaultAccept, extension) {
+  const exts = parseExtensions(extension);
+  if (exts.length === 0) return defaultAccept || '';
+  return exts.map(e => '.' + e).join(',');
+}
+// ===== 与扩展内 onchange 校验完全一致 =====
+function checkFile(fileName, extension) {
+  const requiredExts = parseExtensions(extension);
+  if (requiredExts.length === 0) return { pass: true, reason: '未限制扩展名' };
+  const idx = String(fileName).lastIndexOf('.');
+  const actualExt = idx > 0 ? String(fileName).slice(idx + 1).toLowerCase() : '';
+  if (actualExt === '' || !requiredExts.includes(actualExt)) {
+    return { pass: false, reason: '只允许 ' + requiredExts.map(e => '.' + e).join('、'), actualExt };
+  }
+  return { pass: true, actualExt };
+}
+
+function esc(s) { return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+function run() {
+  const ext = document.getElementById('ext').value;
+  const parsed = parseExtensions(ext);
+  const accept = buildAccept('.txt', ext);
+
+  const names = ['note.txt', 'note.TXT', 'a.b.txt', 'photo.png', 'noext', '.gitignore', 'archive.tar.gz'];
+  const lines = [];
+  lines.push('<b>限定输入</b>：' + (ext === '' ? '(空)' : esc(ext)));
+  lines.push('<b>解析结果</b>：' + (parsed.length === 0
+    ? '<span class="no">[]</span> → 不限制'
+    : '<span class="ok">[' + parsed.map(e => "'" + e + "'").join(', ') + ']</span>'));
+  lines.push('<b>accept 值</b>：' + esc(accept) + (parsed.length === 0 ? '（退回积木默认类型）' : '（限定生效）'));
+  lines.push('');
+  lines.push('<b>逐个文件检查</b>（强制校验=是 时任一不符即整批撤回）');
+  lines.push('');
+  names.forEach(n => {
+    const r = checkFile(n, ext);
+    lines.push((r.pass ? '<span class="ok">✅</span>' : '<span class="no">❌</span>') + '  ' + esc(n).padEnd(18) +
+               (r.pass ? '允许' : '拒绝　实际：' + (r.actualExt ? '.' + esc(r.actualExt) : '无')));
+  });
+  document.getElementById('out').innerHTML = lines.join('\n').replace(/ /g, '&nbsp;');
+}
+
+run();
+</script>
+</body>
+</html>

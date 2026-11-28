@@ -1,0 +1,34 @@
+# ===== 签名密钥与凭据（绝不提交） =====
+*.keystore
+*.jks
+*.pk8
+*.pem
+*.key
+
+# ===== 依赖与构建产物 =====
+**/node_modules/
+calculator-desktop/dist/
+calculator-desktop/build/
+calculator-desktop/core.*
+*.idsig
+
+# ===== 历史安装包：只保留最新 26.2.15 交付包 =====
+apk_verify_site/*.apk
+apk_verify_site/*.exe
+!apk_verify_site/Calculator_26.2.15.apk
+!apk_verify_site/Calculator_26.2.15.exe
+calculator-apk/Calculator.apk
+calculator-exe/Calculator.Setup.exe
+
+# ===== 历史资源包 =====
+apk_verify_site/CalculatorRes_26.2.*.dat
+apk_verify_site/CalculatorRes.dat.bak*
+
+# ===== 备份与临时文件 =====
+*.bak*
+*.pre_*
+*~
+
+# ===== 内部 / 运行时数据 =====
+.codebuddy/
+.cloudstudio

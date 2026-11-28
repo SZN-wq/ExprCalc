@@ -1,0 +1,9 @@
+{
+  "apk_version": "26.2.15",
+  "apk_versionCode": 260215,
+  "exe_version": "26.2.15",
+  "exe_versionCode": 260215,
+  "res_version": "1795356738",
+  "contentHash": "6abf245ac5557b7b85d096300d6944da0fcdffaa7c23fb57cbb30d5e02fadee7",
+  "note": "交付基线：受管源码内容哈希 + 版本码；源码改动后必须 bump 版本才能通过门禁"
+}

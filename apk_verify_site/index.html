@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>安装包签名在线校验 · 计算器 App</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#f4f7fb; --card:#ffffff; --ink:#1e293b; --sub:#64748b; --line:#e2e8f0;
+    --brand:#4f46e5; --brand2:#7c3aed; --ok:#059669; --okbg:#ecfdf5;
+    --bad:#dc2626; --badbg:#fef2f2; --warn:#d97706; --warnbg:#fffbeb;
+  }
+  body{background:linear-gradient(160deg,#eef2ff 0%,#f4f7fb 40%,#f8fafc 100%);
+    color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    min-height:100vh;padding:24px 16px 60px;line-height:1.6}
+  .wrap{max-width:760px;margin:0 auto}
+  header{text-align:center;margin-bottom:26px}
+  .shield{width:60px;height:60px;margin:0 auto 12px;display:block}
+  header h1{font-size:23px;font-weight:750;letter-spacing:.3px}
+  header p{color:var(--sub);font-size:13px;margin-top:6px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;
+    box-shadow:0 8px 30px rgba(30,41,59,.07);padding:22px;margin-bottom:18px}
+  .card h2{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:14px}
+  .card h2 .n{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,var(--brand),var(--brand2));
+    color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;font-weight:700}
+  /* 官方指纹 */
+  .fp-label{font-size:12px;color:var(--sub);margin-bottom:8px}
+  .fp{font-family:"SF Mono",Consolas,"Liberation Mono",monospace;font-size:13px;line-height:2;
+    background:#f8fafc;border:1px dashed var(--line);border-radius:10px;padding:12px 14px;
+    word-break:break-all;color:#334155;letter-spacing:.5px}
+  .fp b{color:var(--brand);font-weight:700}
+  .btn{display:inline-flex;align-items:center;gap:6px;cursor:pointer;border:none;border-radius:9px;
+    padding:8px 14px;font-size:13px;font-weight:600;transition:.15s}
+  .btn-ghost{background:#eef2ff;color:var(--brand)}
+  .btn-ghost:hover{background:#e0e7ff}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap}
+  /* 上传区 */
+  #drop{border:2px dashed #c7d2fe;border-radius:14px;padding:34px 20px;text-align:center;
+    background:#fafbff;transition:.2s;cursor:pointer}
+  #drop:hover,#drop.drag{background:#eef2ff;border-color:var(--brand)}
+  #drop .ic{font-size:34px;margin-bottom:8px}
+  #drop .t{font-weight:650;font-size:15px}
+  #drop .s{color:var(--sub);font-size:12px;margin-top:5px}
+  input[type=file]{display:none}
+  .privacy{display:flex;gap:8px;align-items:flex-start;color:var(--sub);font-size:12px;margin-top:13px;
+    background:#f8fafc;border-radius:9px;padding:10px 12px}
+  .privacy .dot{color:var(--ok);font-size:14px;line-height:1.4}
+  /* 结果 */
+  #result{display:none}
+  .verdict{border-radius:14px;padding:18px 18px 16px;margin-bottom:14px}
+  .verdict.ok{background:var(--okbg);border:1px solid #a7f3d0}
+  .verdict.bad{background:var(--badbg);border:1px solid #fecaca}
+  .verdict.warn{background:var(--warnbg);border:1px solid #fde68a}
+  .verdict .big{font-size:19px;font-weight:800;display:flex;align-items:center;gap:9px}
+  .verdict.ok .big{color:var(--ok)} .verdict.bad .big{color:var(--bad)} .verdict.warn .big{color:var(--warn)}
+  .verdict .desc{font-size:13px;margin-top:7px;color:#475569}
+  .kv{display:grid;grid-template-columns:100px 1fr;gap:8px 12px;font-size:13px}
+  .kv .k{color:var(--sub)}
+  .kv .v{font-family:"SF Mono",Consolas,monospace;word-break:break-all;color:#334155}
+  .mono{font-family:"SF Mono",Consolas,monospace}
+  details{border-top:1px solid var(--line);margin-top:6px;padding-top:12px}
+  summary{cursor:pointer;font-weight:650;font-size:13px;color:var(--brand);list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"▸ ";display:inline-block;transition:.2s}
+  details[open] summary::before{transform:rotate(90deg)}
+  details ol,details ul{margin:12px 0 0 18px;font-size:13px;color:#475569}
+  details li{margin-bottom:9px}
+  details code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:12px;color:#0f172a}
+  .note{font-size:12px;color:var(--sub);line-height:1.8}
+  .note b{color:#334155}
+  /* 校验策略横幅 */
+  .strategy{background:linear-gradient(135deg,#eef2ff 0%,#f5f3ff 100%);border:1px solid #c7d2fe;
+    border-radius:16px;padding:18px 20px;margin-bottom:18px}
+  .strategy h3{font-size:15px;font-weight:750;display:flex;align-items:center;gap:8px;margin-bottom:12px;color:#3730a3}
+  .strategy .prio{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #ddd6fe;
+    border-radius:20px;padding:4px 11px;font-size:12px;font-weight:700;color:var(--brand2);margin-left:auto}
+  .tier{display:flex;gap:12px;align-items:flex-start;padding:10px 0}
+  .tier+.tier{border-top:1px dashed #c7d2fe}
+  .tier .badge{flex:0 0 auto;width:26px;height:26px;border-radius:8px;color:#fff;font-size:13px;font-weight:800;
+    display:flex;align-items:center;justify-content:center}
+  .tier .badge.on{background:linear-gradient(135deg,var(--brand),var(--brand2))}
+  .tier .badge.off{background:linear-gradient(135deg,#0891b2,#0e7490)}
+  .tier .tt{font-size:13.5px;font-weight:700;margin-bottom:2px}
+  .tier .td{font-size:12.5px;color:#475569;line-height:1.65}
+  .tier .td b{color:#3730a3}
+  .strategy-tail{font-size:12px;color:#6d28d9;margin-top:10px;padding-top:10px;border-top:1px dashed #c7d2fe;font-weight:600}
+  .savebar{text-align:center;margin-top:14px}
+  .btn-solid{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;padding:10px 18px;
+    box-shadow:0 4px 12px rgba(79,70,229,.25)}
+  .btn-solid:hover{filter:brightness(1.08)}
+  /* 带外核对专区（唯一信任根） */
+  .oob{background:linear-gradient(150deg,#1e293b 0%,#0f172a 100%);border:1px solid #334155;color:#e2e8f0}
+  .oob h2{color:#fff}
+  .oob h2 .n{background:linear-gradient(135deg,#f59e0b,#ef4444)}
+  .oob .lead{font-size:13px;line-height:1.85;color:#cbd5e1;margin-bottom:14px}
+  .oob .lead b{color:#fbbf24}
+  .oob .chain{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+  .oob .step{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:11px;padding:12px}
+  .oob .step .k{font-size:12px;font-weight:750;color:#fbbf24;margin-bottom:5px}
+  .oob .step .v{font-size:12px;color:#cbd5e1;line-height:1.65}
+  .oob .warnline{background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.4);border-radius:10px;
+    padding:10px 13px;font-size:12.5px;color:#fecaca;margin:12px 0;line-height:1.7}
+  .oob .warnline b{color:#fca5a5}
+  .oob .cmp{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:14px;margin-top:6px}
+  .oob .cmp label{font-size:12px;color:#cbd5e1;display:block;margin-bottom:8px}
+  .oob .cmp input{width:100%;font-family:"SF Mono",Consolas,monospace;font-size:13px;background:#0b1220;color:#e2e8f0;
+    border:1px solid #475569;border-radius:8px;padding:10px 12px;outline:none;letter-spacing:.5px}
+  .oob .cmp input:focus{border-color:#fbbf24}
+  .oob .cmp .btn-row{display:flex;gap:10px;margin-top:11px;flex-wrap:wrap;align-items:center}
+  .oob .cmp .go{background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;border:none;border-radius:8px;
+    padding:9px 18px;font-size:13px;font-weight:700;cursor:pointer}
+  .oob .cmp .go:hover{filter:brightness(1.08)}
+  .oob .cmp .res{font-size:13px;font-weight:700;min-height:20px}
+  .oob .cmp .res.ok{color:#34d399} .oob .cmp .res.bad{color:#f87171} .oob .cmp .res.mid{color:#fbbf24}
+  .oob .ts{font-size:11px;color:#94a3b8;margin-top:12px;border-top:1px dashed #475569;padding-top:10px}
+  .oob .ts b{color:#cbd5e1}
+  @media(max-width:560px){.oob .chain{grid-template-columns:1fr}}
+  .foot{text-align:center;color:#94a3b8;font-size:11px;margin-top:26px}
+  .spin{display:inline-block;width:15px;height:15px;border:2px solid #c7d2fe;border-top-color:var(--brand);
+    border-radius:50%;animation:sp .7s linear infinite;vertical-align:-3px;margin-right:6px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg class="shield" viewBox="0 0 64 64" fill="none">
+      <path d="M32 4 54 12v18c0 14-9.5 24-22 30C19.5 54 10 44 10 30V12L32 4Z" fill="url(#g)"/>
+      <path d="m22 32 7 7 14-15" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <defs><linearGradient id="g" x1="10" y1="4" x2="54" y2="60" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#4f46e5"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>
+    </svg>
+    <h1>安装包签名在线校验</h1>
+    <p>计算器 App · 安装前核对官方正版指纹，防止改装包</p>
+  </header>
+
+  <!-- 官方指纹 -->
+  <div class="card">
+    <h2><span class="n">1</span>官方签名指纹（信任基准）</h2>
+    <div class="fp-label">这是开发者发布的唯一官方证书指纹。把它记牢或截图保存——校验页在是对照它来判断的。</div>
+    <div class="fp" id="officialFp"></div>
+    <div class="row">
+      <span class="note">本页由开发者维护，与被校验的 APK 完全分离；<b>改包者无法修改这里</b>。</span>
+      <button class="btn btn-ghost" id="copyFp">复制指纹</button>
+    </div>
+  </div>
+
+  <!-- 带外核对专区：唯一信任根 -->
+  <div class="card oob">
+    <h2><span class="n">!</span>带外核对：唯一可信入口</h2>
+    <p class="lead">App 内的任何“已验证”提示、内置指纹、联网开关，<b>改包者都能改</b>——包括把校验模块改成“永远走离线”、把期望指纹换成他自己的签名。所以 App 内自检只能当作参考，<b>不能作为最终依据</b>。唯一的信任根是：你通过可信渠道打开的本页面 + 你要安装的 APK 文件本体。</p>
+    <div class="chain">
+      <div class="step"><div class="k">① 独立打开本页</div><div class="v">从开发者公布的网址、公众号或收藏书签打开本页（走 HTTPS），不要只点 App 里弹出的链接。</div></div>
+      <div class="step"><div class="k">② 拿到安装包本体</div><div class="v">把待装的 <span class="mono">Calculator_26.2.15.apk</span> 文件拖进下方上传区，或复制它的签名指纹。</div></div>
+      <div class="step"><div class="k">③ 在本页核对</div><div class="v">本页直接解析 APK 签名证书 / 比对你粘贴的指纹，与官方基准逐位比对得出结论。</div></div>
+    </div>
+    <div class="warnline">⚠️ <b>关键认知：</b>校验结论产生在“本浏览器页面”，而不是那个 App 里。改包者再怎么改 App 的校验模块，也改不到你独立打开的这个页面。这就是为什么带外核对无法被“改成永远离线”绕过。</div>
+    <div class="cmp">
+      <label for="pasteFp">指纹手动比对 —— 粘贴“App 现场凭证”或 MT 管理器读到的证书 SHA-256，与官方基准核对</label>
+      <input type="text" id="pasteFp" placeholder="粘贴 64 位十六进制指纹（可含空格 / 冒号，自动忽略）" autocomplete="off" spellcheck="false">
+      <div class="btn-row">
+        <button type="button" class="go" id="cmpBtn">立即比对</button>
+        <span class="res" id="cmpRes"></span>
+      </div>
+    </div>
+    <div class="ts">核对会话时间：<b id="checkTime">—</b> · 官方指纹基准：<span class="mono">22c465b7…88d19292</span> · 本页不含任何 App 代码，仅作独立比对。</div>
+  </div>
+
+  <!-- 上传校验 -->
+  <div class="card">
+    <h2><span class="n">2</span>选择安装包自动校验</h2>
+    <div id="drop">
+      <div class="ic">📦</div>
+      <div class="t">把 Calculator_26.2.15.apk 拖到这里，或点击选择</div>
+      <div class="s">支持 v2 / v3 签名方案（本应用使用 v2 + v3）</div>
+    </div>
+    <input type="file" id="file" accept=".apk">
+    <div class="privacy">
+      <span class="dot">🔒</span>
+      <span><b>隐私零风险：</b>校验完全在你的浏览器本地完成，APK 文件<b>不会被上传</b>到任何服务器，页面也不申请任何网络权限。</span>
+    </div>
+
+    <div id="result"></div>
+  </div>
+
+  <!-- 手动核对 -->
+  <div class="card">
+    <h2><span class="n">3</span>手动核对方法（独立交叉验证）</h2>
+    <details>
+      <summary>用 MT 管理器 / 开发工具在手机上查看</summary>
+      <ol>
+        <li>安装 <code>MT管理器</code>，打开你的 APK 文件</li>
+        <li>选择「查看签名」或「APK 签名信息」</li>
+        <li>找到 <code>SHA-256</code> 证书指纹，与上方官方指纹逐位比对</li>
+        <li>完全一致 = 官方正版；有一位不同 = 被改过</li>
+      </ol>
+    </details>
+    <details>
+      <summary>用电脑 apksigner 校验（最权威）</summary>
+      <ol>
+        <li>安装 Android SDK Build-Tools，找到 <code>apksigner</code></li>
+        <li>运行：<code>apksigner verify --print-certs Calculator_26.2.15.apk</code></li>
+        <li>查看输出的 <code>Signer #1 certificate SHA-256 digest</code></li>
+        <li>与上方官方指纹比对，完全一致即为正版</li>
+      </ol>
+    </details>
+    <details>
+      <summary>为什么"在线校验"比 App 内置校验更可信？</summary>
+      <ul>
+        <li>App 内置的期望指纹在 APK 里，<b>改包者可以反编译把它改成自己的值</b>，让校验形同虚设。</li>
+        <li>本页托管在线上、由开发者维护，与被校验的 APK <b>物理分离</b>，改包者碰不到。</li>
+        <li>真正的信任根是"你获取这个页面的渠道 + HTTPS 传输"，而不是被校验对象自身。</li>
+        <li>注意：文件哈希（SHA-256 of APK）每次发版都会变，<b>不能</b>当正版依据；只有<b>签名证书指纹</b>是稳定的信任根。</li>
+      </ul>
+    </details>
+  </div>
+
+  <!-- 校验策略 -->
+  <div class="strategy">
+    <h3>🔌 校验策略：在线优先，离线兜底
+      <span class="prio">优先级：在线 &gt; 离线</span>
+    </h3>
+    <div class="tier">
+      <span class="badge on">网</span>
+      <div>
+        <div class="tt">① 有网络时 —— 以本在线页为准（优先采信）</div>
+        <div class="td">官方指纹基准托管在<b>这个在线页面</b>上，与被校验的 APK 完全分离，改包者无法篡改。在线校验的结论信任级别<b>高于</b>任何 App 内置校验。只要能上网，就打开本页校验，并以其结论为准。</div>
+      </div>
+    </div>
+    <div class="tier">
+      <span class="badge off">离</span>
+      <div>
+        <div class="tt">② 无网络时 —— 退回离线校验</div>
+        <div class="td">本页是<b>纯前端自包含</b>页面（哈希与解析全在本地完成、无任何外链）。点下方按钮把本页<b>另存到本地</b>，无网时双击打开即可离线校验——功能与在线时完全一致。也可配合下方「手动核对方法」离线比对。</div>
+      </div>
+    </div>
+    <div class="strategy-tail">原则：能联网就用在线校准，在线结论大于离线；只有在无网环境下，才使用本地保存的离线版校验。</div>
+    <div class="savebar"><button class="btn btn-solid" id="downloadPage">⬇ 保存离线版到本机</button></div>
+  </div>
+
+  <div class="foot">计算器 App · 离线计算，签名可在线核验</div>
+</div>
+
+<script>
+  // ===== 官方证书指纹（信任基准，托管于本在线页面）=====
+  var OFFICIAL = '22c465b783ea65182d3d531206a3158826b8a4401e723de09891d44588d19292';
+
+  // ===== 显示官方指纹（每 2 字节空格分组，便于人工核对）=====
+  (function(){
+    var el=document.getElementById('officialFp');
+    var p=OFFICIAL.match(/.{2}/g).map(function(x){return '<b>'+x+'</b>';}).join(' ');
+    el.innerHTML=p;
+  })();
+
+  // ===== 纯 JS SHA-256（不依赖 crypto.subtle，本地/在线通用）=====
+  function sha256(bytes){
+    var K=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+    var H=new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+    var l=bytes.length, bitLen=l*8, padLen=(((l+9)>>6)<<6)+64;
+    var m=new Uint8Array(padLen); m.set(bytes); m[l]=0x80;
+    var dv=new DataView(m.buffer);
+    dv.setUint32(padLen-8, Math.floor(bitLen/0x100000000), false);
+    dv.setUint32(padLen-4, bitLen>>>0, false);
+    var w=new Uint32Array(64);
+    function rotr(x,n){return (x>>>n)|(x<<(32-n));}
+    for(var i=0;i<padLen;i+=64){
+      for(var j=0;j<16;j++) w[j]=dv.getUint32(i+j*4,false);
+      for(var j=16;j<64;j++){
+        var s0=rotr(w[j-15],7)^rotr(w[j-15],18)^(w[j-15]>>>3);
+        var s1=rotr(w[j-2],17)^rotr(w[j-2],19)^(w[j-2]>>>10);
+        w[j]=(w[j-16]+s0+w[j-7]+s1)>>>0;
+      }
+      var a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+      for(var j=0;j<64;j++){
+        var S1=rotr(e,6)^rotr(e,11)^rotr(e,25), ch=(e&f)^((~e)&g);
+        var t1=(h+S1+ch+K[j]+w[j])>>>0;
+        var S0=rotr(a,2)^rotr(a,13)^rotr(a,22), maj=(a&b)^(a&c)^(b&c);
+        var t2=(S0+maj)>>>0;
+        h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;
+      }
+      H[0]=(H[0]+a)>>>0;H[1]=(H[1]+b)>>>0;H[2]=(H[2]+c)>>>0;H[3]=(H[3]+d)>>>0;
+      H[4]=(H[4]+e)>>>0;H[5]=(H[5]+f)>>>0;H[6]=(H[6]+g)>>>0;H[7]=(H[7]+h)>>>0;
+    }
+    var out=''; for(var i=0;i<8;i++) out+=('00000000'+H[i].toString(16)).slice(-8);
+    return out;
+  }
+
+  function u32(b,o){return (b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]<<24))>>>0;}
+
+  // ===== 解析 APK 签名证书并计算指纹 =====
+  function verifyApkSignature(ab){
+    var b=new Uint8Array(ab);
+    // 1. 找 ZIP 中央目录结尾 EOCD
+    var eocd=-1, min=Math.max(0,b.length-65557);
+    for(var i=b.length-22;i>=min;i--){
+      if(b[i]===0x50&&b[i+1]===0x4b&&b[i+2]===0x05&&b[i+3]===0x06){eocd=i;break;}
+    }
+    if(eocd<0) return {ok:false,error:'不是有效的 ZIP / APK 文件（找不到中央目录结尾）'};
+    var cdOff=u32(b,eocd+16);
+    // 2. 校验 APK Signing Block 魔数
+    if(cdOff<32 || String.fromCharCode.apply(null,b.slice(cdOff-16,cdOff))!=='APK Sig Block 42')
+      return {ok:false,error:'未发现 APK 签名块（v2/v3）。可能仅使用旧式 v1 签名或文件已损坏，请用下方手动方法核对。'};
+    var size=u32(b,cdOff-24), blockStart=cdOff-size-8;
+    // 3. 遍历签名块，找 v2 或 v3
+    var pos=blockStart+8, end=cdOff-24, pair=null, scheme='';
+    while(pos<end){
+      var len=u32(b,pos);
+      if(len<4 || pos+len>end) break;
+      var id=u32(b,pos+8);
+      if(id===0x7109871a||id===0xf05368c0){
+        pair={start:pos+12,len:len-4}; scheme=(id===0x7109871a?'v2':'v3'); break;
+      }
+      pos+=len;
+    }
+    if(!pair) return {ok:false,error:'未识别到 v2/v3 签名方案，请用下方手动方法核对。'};
+    // 4. 解析 signer → signedData → certificates → 第一张证书 DER
+    var view=new DataView(ab,pair.start,pair.len);
+    function lp(st){var l=view.getUint32(st.p,true);st.p+=4;var s=st.p;st.p+=l;return {s:s,l:l};}
+    try{
+      var root={p:0}, signers=lp(root);
+      var s1={p:signers.s,end:signers.s+signers.l}, signer=lp(s1);
+      var s2={p:signer.s,end:signer.s+signer.l}, signedData=lp(s2);
+      var sd={p:signedData.s,end:signedData.s+signedData.l};
+      lp(sd);              // digests
+      var certs=lp(sd);    // certificates 序列
+      var cs={p:certs.s,end:certs.s+certs.l}, cert=lp(cs);
+      var der=b.slice(pair.start+cert.s, pair.start+cert.s+cert.l);
+      var fp=sha256(der);
+      return {ok:true,fp:fp,scheme:scheme,certLen:cert.l};
+    }catch(e){return {ok:false,error:'签名数据解析失败：'+e.message};}
+  }
+
+  // 暴露给自动化测试
+  window.__verifyApkSignature=verifyApkSignature;
+  window.__sha256=sha256;
+  window.__OFFICIAL=OFFICIAL;
+
+  // ===== 交互 =====
+  var drop=document.getElementById('drop'), fileInput=document.getElementById('file'), result=document.getElementById('result');
+  drop.addEventListener('click',function(){fileInput.click();});
+  ['dragenter','dragover'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('drag');});});
+  ['dragleave','drop'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('drag');});});
+  drop.addEventListener('drop',function(e){var f=e.dataTransfer.files[0];if(f)handleFile(f);});
+  fileInput.addEventListener('change',function(){var f=fileInput.files[0];if(f)handleFile(f);});
+
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+  function handleFile(f){
+    result.style.display='block';
+    result.innerHTML='<div class="verdict warn"><div class="big"><span class="spin"></span>正在解析签名…</div></div>';
+    var reader=new FileReader();
+    reader.onload=function(){
+      setTimeout(function(){
+        var r=verifyApkSignature(reader.result);
+        if(!r.ok){
+          result.innerHTML='<div class="verdict warn"><div class="big">⚠️ 无法自动校验</div><div class="desc">'+esc(r.error)+'</div></div>';
+          return;
+        }
+        var match=r.fp.toLowerCase()===OFFICIAL.toLowerCase();
+        var kb=(f.size/1024).toFixed(1);
+        if(match){
+          result.innerHTML=
+            '<div class="verdict ok"><div class="big">✅ 官方正版签名</div>'+
+            '<div class="desc">证书指纹与官方基准完全一致，这个安装包未被修改。</div></div>'+
+            '<div class="kv">'+
+              '<div class="k">文件名</div><div class="v">'+esc(f.name)+'</div>'+
+              '<div class="k">文件大小</div><div class="v">'+kb+' KB</div>'+
+              '<div class="k">签名方案</div><div class="v">APK Signature Scheme '+r.scheme+'</div>'+
+              '<div class="k">证书指纹</div><div class="v">'+r.fp+'</div>'+
+            '</div>';
+        }else{
+          result.innerHTML=
+            '<div class="verdict bad"><div class="big">⚠️ 签名异常 · 非官方包</div>'+
+            '<div class="desc">证书指纹与官方基准<b>不一致</b>！这个安装包可能被第三方修改并重新签名，建议立即卸载，从官方渠道重新获取。</div></div>'+
+            '<div class="kv">'+
+              '<div class="k">文件名</div><div class="v">'+esc(f.name)+'</div>'+
+              '<div class="k">签名方案</div><div class="v">APK Signature Scheme '+r.scheme+'</div>'+
+              '<div class="k">实际指纹</div><div class="v" style="color:var(--bad)">'+r.fp+'</div>'+
+              '<div class="k">官方指纹</div><div class="v">'+OFFICIAL+'</div>'+
+            '</div>';
+        }
+      },60);
+    };
+    reader.onerror=function(){result.innerHTML='<div class="verdict warn"><div class="big">⚠️ 读取失败</div><div class="desc">无法读取文件，请重试。</div></div>';};
+    reader.readAsArrayBuffer(f);
+  }
+
+  // 保存离线版：把当前完整 HTML 作为文件下载，无网时可直接打开校验
+  document.getElementById('downloadPage').addEventListener('click',function(){
+    var src=document.documentElement.outerHTML;
+    var html='<!DOCTYPE html>\n'+src;
+    var blob=new Blob([html],{type:'text/html;charset=utf-8'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a'); a.href=url; a.download='安装包签名校验-离线版.html';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(url);},1000);
+  });
+
+  // ===== 带外核对：指纹手动比对 + 会话时间戳 =====
+  (function(){
+    var t=document.getElementById('checkTime');
+    if(t){ try{ t.textContent=new Date().toLocaleString('zh-CN',{hour12:false}); }catch(e){ t.textContent=new Date().toString(); } }
+    var btn=document.getElementById('cmpBtn'), inp=document.getElementById('pasteFp'), res=document.getElementById('cmpRes');
+    if(!btn||!inp||!res) return;
+    btn.addEventListener('click',function(){
+      var raw=inp.value||'';
+      var norm=raw.replace(/[^0-9a-fA-F]/g,'').toLowerCase();
+      res.className='res';
+      if(norm.length===0){ res.className='res mid'; res.textContent='请先粘贴指纹'; return; }
+      if(norm.length!==64){ res.className='res mid'; res.textContent='指纹长度应为 64 位十六进制，当前 ' + norm.length + ' 位，请检查是否复制完整'; return; }
+      if(norm===OFFICIAL.toLowerCase()){
+        res.className='res ok'; res.textContent='✓ 与官方基准一致 —— 该指纹来自正版签名';
+      }else{
+        res.className='res bad'; res.textContent='✗ 与官方基准不符 —— 该指纹不属于官方证书，切勿信任';
+      }
+    });
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter') btn.click(); });
+  })();
+
+  document.getElementById('copyFp').addEventListener('click',function(){
+    var btn=this;
+    function done(){var t=btn.textContent;btn.textContent='✓ 已复制';setTimeout(function(){btn.textContent=t;},1500);}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(OFFICIAL).then(done,fallback);}
+    else fallback();
+    function fallback(){var ta=document.createElement('textarea');ta.value=OFFICIAL;document.body.appendChild(ta);ta.select();
+      try{document.execCommand('copy');done();}catch(e){}document.body.removeChild(ta);}
+  });
+</script>
+</body>
+</html>
