@@ -12,11 +12,13 @@ calculator-desktop/build/
 calculator-desktop/core.*
 *.idsig
 
-# ===== 历史安装包：只保留最新 26.2.15 交付包 =====
+# ===== 安装包 =====
+# APK 体积很小(约 130KB)，保留当前版本入库
 apk_verify_site/*.apk
-apk_verify_site/*.exe
 !apk_verify_site/Calculator_26.2.15.apk
-!apk_verify_site/Calculator_26.2.15.exe
+# EXE 约 74MB，超过部署平台单文件 25MiB 限制，不入库；
+# 通过网页计算台的「下载 Windows 安装包」按钮(外部分享链接)获取
+apk_verify_site/*.exe
 calculator-apk/Calculator.apk
 calculator-exe/Calculator.Setup.exe
 
