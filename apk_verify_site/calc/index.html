@@ -368,8 +368,8 @@
           <span class="plat apk">Android</span><div class="t">下载安卓版</div>
           <div class="s">APK 安装包 · 可离线安装 · 带官方签名校验</div>
         </button>
-        <button type="button" id="exeDownloadBtn" title="下载 Windows 安装包 (v26.2.15)">
-          <span class="plat win">Windows</span><div class="t">下载 Windows 版</div>
+        <button type="button" id="exeDownloadBtn" title="下载 Windows 在线安装器 (v26.2.15，约5MB，安装时自动联网获取完整包)">
+          <span class="plat win">Windows</span><div class="t">下载 Windows 版<span style="font-size:11px;opacity:.75"> · 在线安装器</span></div>
           <div class="s">桌面安装包 · 支持应用内更新本体与资源</div>
         </button>
       </div>
@@ -551,7 +551,7 @@
         <h3>八、获取与更新</h3>
         <ul>
           <li>本网页版即开即用、无需安装；页面本身由浏览器托管，功能更新后刷新页面即可生效。</li>
-          <li>需要离线或安装包时，到<strong>首页 → 下载安装包</strong>获取 <strong>下载安卓版</strong>（APK）与 <strong>下载 Windows 版</strong>（安装包）。安装后如遇新版本，应用内「首页 → 更新管理」会提示更新，下载过程显示进度条，并自动校验文件哈希与官方签名后才安装。</li>
+          <li>需要离线或安装包时，到<strong>首页 → 下载安装包</strong>获取 <strong>下载安卓版</strong>（APK）与 <strong>下载 Windows 版</strong>（约5MB 在线安装器，双击后自动联网获取完整安装包）。安装后如遇新版本，应用内「首页 → 更新管理」会提示更新，下载过程显示进度条，并自动校验文件哈希与官方签名后才安装。</li>
           <li>版本号规则为 <code>年.本年更新次序.补丁</code>，如 <code>26.1.16</code> 表示 2026 年第 1 次更新的第 16 次补丁。资源另有独立版本号 <code>软件版本.第几个资源</code>（如 <code>26.1.16.1</code>），更新资源不改变软件版本。</li>
         </ul>
 
@@ -2161,7 +2161,8 @@
     // 下载安卓 APK：域名分段拼接 + 异或还原分享码，源码无明文
     var DL_BASE = 'https://a1f5' + 'e4615a7896' + '2b7.app.work' + 'buddy.host/';
     var APK_URL = DL_BASE + 'Calculator_26.2.15.apk?sharecode=' + __shareStr;
-    var EXE_URL = DL_BASE + 'Calculator_26.2.15.exe?sharecode=' + __shareStr;
+    // Windows 改为小的在线安装器(约5MB)：双击后从本站 /installer/ 下载分片、逐片校验、拼接、整体校验后静默安装
+    var EXE_URL = '/installer/Calculator-Setup-Bootstrap.exe';
     // 26.2.3：下载名与物理文件均为带版本号命名
     function __dl(url, fileName) {
       var a = document.createElement('a');
@@ -2174,7 +2175,7 @@
     });
     var exeDownloadBtn = document.getElementById('exeDownloadBtn');
     if (exeDownloadBtn) exeDownloadBtn.addEventListener('click', function () {
-      __dl(EXE_URL, 'Calculator_26.2.15.exe');
+      __dl(EXE_URL, 'Calculator-Setup-Bootstrap.exe');
     });
     if (helpModal) {
       helpModal.addEventListener('click', function (e) {

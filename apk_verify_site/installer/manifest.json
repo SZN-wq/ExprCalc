@@ -1,0 +1,37 @@
+{
+  "schema": "CALCBOOT1",
+  "version": "26.2.15",
+  "product": "Calculator Windows Installer",
+  "fileName": "Calculator_26.2.15.exe",
+  "totalSize": 76917710,
+  "sha256": "6cf90a3e86a7a6121342192ea78ff5a953523e53015e7ab9eaadac5d9cb17aab",
+  "chunkSize": 15728640,
+  "partCount": 5,
+  "parts": [
+    {
+      "name": "Calculator_26.2.15.exe.part1",
+      "size": 15728640,
+      "sha256": "6558d6ed7dc2882f7b74ce96b400b954efddee800e1eb07834ce21ec7b4fb920"
+    },
+    {
+      "name": "Calculator_26.2.15.exe.part2",
+      "size": 15728640,
+      "sha256": "af3340461f45fb1fc6cc2568dd84b59ec34b6a8a62c40cb247c99a1ba2599210"
+    },
+    {
+      "name": "Calculator_26.2.15.exe.part3",
+      "size": 15728640,
+      "sha256": "ebb50fd16e015f0b25c21ee51fb244e6fd450b6fbb5d11c88cdb9570e45e4b91"
+    },
+    {
+      "name": "Calculator_26.2.15.exe.part4",
+      "size": 15728640,
+      "sha256": "3cea4a20ab07af2d19ddc7c18e9790577749d8ccb137415cf4495868a2f2cce5"
+    },
+    {
+      "name": "Calculator_26.2.15.exe.part5",
+      "size": 14003150,
+      "sha256": "027bae29946b353297ad9ffee856c18bee4a9b48952c1eff1815e14d708c71f3"
+    }
+  ]
+}

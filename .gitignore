@@ -50,3 +50,4 @@ check_versions.py
 # ===== 内部 / 运行时数据 =====
 .codebuddy/
 .cloudstudio
+bootstrap-installer/*.exe
