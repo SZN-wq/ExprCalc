@@ -29,6 +29,17 @@ apk_verify_site/CalculatorRes.dat.bak*
 *.pre_*
 *~
 
+# ===== 与计算器软件无关的 Scratch/TurboWarp 扩展及演示页 =====
+File_Saver.js
+File_Type.js
+Local_Storage.js
+Variable_Creator.js
+showModal.js
+demo.html
+demo_Calculator.html
+migrate_sb3.js
+button-states.html
+
 # ===== 内部 / 运行时数据 =====
 .codebuddy/
 .cloudstudio
