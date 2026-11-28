@@ -15,9 +15,6 @@
 ## 核心文件
 
 - `Calculator.js` — 计算引擎主文件（单一数据源）
-- `check_all.py` — 端到端一致性检测（132 项）
-- `check_versions.py` — 版本门禁（24 项）
-- `.version_baseline.json` — 版本基线
 
 ## 目录说明
 
@@ -25,13 +22,12 @@
 - `calculator-desktop/` — Electron 桌面版源码（`main.js`、`src/index.html`）
 - `calculator-apk/` — APK 备用交付目录
 - `calculator-exe/` — EXE 备用交付目录
-- 顶层 `File_Saver.js`、`File_Type.js`、`Local_Storage.js`、`Variable_Creator.js`、`showModal.js` 等 — Scratch/TurboWarp 扩展源码
 
 ## 版本
 
 当前版本 **26.2.15**（versionCode 260215）。
 
-版本号规则：`年.本年更新次序.补丁`。每次发版需同步三端版本号、账本与版本基线，并通过所有检测。
+版本号规则：`年.本年更新次序.补丁`。每次发版需同步三端版本号与账本。
 
 ## 安全说明
 

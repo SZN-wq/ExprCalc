@@ -40,6 +40,11 @@ demo_Calculator.html
 migrate_sb3.js
 button-states.html
 
+# ===== 开发期检测工具链(非软件本身) =====
+check_all.py
+check_versions.py
+.version_baseline.json
+
 # ===== 内部 / 运行时数据 =====
 .codebuddy/
 .cloudstudio
