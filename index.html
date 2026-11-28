@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculator 计算器 · 三端首页</title>
+<style>
+  :root{
+    --bg:#f4f7fb; --card:#ffffff; --ink:#1e293b; --sub:#64748b; --line:#e2e8f0;
+    --brand:#4f46e5; --brand2:#7c3aed; --ok:#059669; --okbg:#ecfdf5;
+    --apk:#059669; --win:#1d4ed8; --web:#4f46e5;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;
+    background:linear-gradient(160deg,#eef2ff 0%,#f4f7fb 40%,#f8fafc 100%);
+    color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    padding:32px 18px 60px;line-height:1.6}
+  .wrap{max-width:920px;margin:0 auto}
+  header{text-align:center;margin-bottom:34px}
+  header .badge{display:inline-block;padding:4px 12px;border-radius:999px;background:#eef2ff;
+    color:var(--brand);font-size:12px;font-weight:600;letter-spacing:.5px;margin-bottom:14px}
+  header h1{margin:0;font-size:30px;letter-spacing:-.5px}
+  header p{color:var(--sub);font-size:14px;margin-top:8px}
+  header .ver{display:inline-block;margin-top:12px;font-size:12px;color:var(--sub);
+    background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px 10px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:22px 22px 20px;box-shadow:0 4px 16px rgba(15,23,42,.05);
+    text-decoration:none;color:inherit;display:flex;flex-direction:column;
+    transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+  .card:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(15,23,42,.10);border-color:#c7d2fe}
+  .card .icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    font-size:22px;font-weight:700;color:#fff;margin-bottom:14px}
+  .card.web .icon{background:linear-gradient(135deg,var(--web),#7c3aed)}
+  .card.verify .icon{background:linear-gradient(135deg,#0891b2,#0e7490)}
+  .card.apk .icon{background:linear-gradient(135deg,var(--apk),#047857)}
+  .card.win .icon{background:linear-gradient(135deg,var(--win),#1e40af)}
+  .card .tag{font-size:11px;font-weight:600;color:var(--sub);letter-spacing:.5px}
+  .card h2{font-size:18px;margin:4px 0 8px}
+  .card p{margin:0;font-size:13px;color:var(--sub);flex:1}
+  .card .go{margin-top:16px;font-size:13px;font-weight:600;color:var(--brand)}
+  .card.apk .go{color:var(--apk)} .card.win .go{color:var(--win)} .card.verify .go{color:#0891b2}
+  .card .go span{display:inline-block;transition:transform .15s ease}
+  .card:hover .go span{transform:translateX(4px)}
+  .section-title{font-size:13px;font-weight:600;color:var(--sub);margin:30px 0 12px;letter-spacing:.5px}
+  .links{display:flex;flex-wrap:wrap;gap:10px}
+  .links a{display:inline-flex;align-items:center;gap:6px;font-size:13px;text-decoration:none;
+    color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 14px;
+    transition:border-color .15s ease,color .15s ease}
+  .links a:hover{border-color:#c7d2fe;color:var(--brand)}
+  footer{text-align:center;color:var(--sub);font-size:12px;margin-top:38px}
+  .note{background:var(--okbg);border:1px solid #a7f3d0;border-radius:12px;padding:12px 16px;
+    font-size:13px;color:#065f46;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="badge">离线优先 · 三端一致</div>
+    <h1>Calculator 计算器</h1>
+    <p>网页版即开即用，安卓与 Windows 安装包可下载安装，签名可在线核验</p>
+    <div class="ver">v26.2.15 · build 260215</div>
+  </header>
+
+  <div class="grid">
+    <a class="card web" href="apk_verify_site/calc/index.html">
+      <div class="icon">∑</div>
+      <div class="tag">WEB · 即开即用</div>
+      <h2>网页计算台</h2>
+      <p>完整计算功能，含变量、历史记录与运行日志。打开即用，无需安装。</p>
+      <div class="go">打开计算台 <span>→</span></div>
+    </a>
+
+    <a class="card verify" href="apk_verify_site/index.html">
+      <div class="icon">✓</div>
+      <div class="tag">SECURITY · 在线核验</div>
+      <h2>安装包签名校验</h2>
+      <p>本地解析 APK 证书指纹，与官方基准逐位比对，防止改装包。</p>
+      <div class="go">前往校验 <span>→</span></div>
+    </a>
+
+    <a class="card apk" href="apk_verify_site/Calculator_26.2.15.apk" download>
+      <div class="icon">A</div>
+      <div class="tag">ANDROID · 安装包</div>
+      <h2>下载安卓版</h2>
+      <p>APK 安装包，可离线安装，支持应用内更新本体与资源。</p>
+      <div class="go">下载 APK <span>→</span></div>
+    </a>
+
+    <a class="card win" href="apk_verify_site/Calculator_26.2.15.exe" download>
+      <div class="icon">W</div>
+      <div class="tag">WINDOWS · 安装包</div>
+      <h2>下载 Windows 版</h2>
+      <p>桌面安装包，支持应用内更新本体与资源。</p>
+      <div class="go">下载 EXE <span>→</span></div>
+    </a>
+  </div>
+
+  <div class="section-title">其他入口</div>
+  <div class="links">
+    <a href="Calculator试算台.html">试算台（根目录版）</a>
+    <a href="apk_verify_site/verify.json">签名账本 verify.json</a>
+    <a href="apk_verify_site/calc/Calculator.js">计算内核 Calculator.js</a>
+    <a href="README.md">项目说明</a>
+  </div>
+
+  <div class="note">
+    本页全部使用相对路径链接仓库内文件——把整个目录部署到任意域名或子路径，所有入口都能正常打开，无需修改地址。
+  </div>
+
+  <footer>Calculator · 离线计算，签名可在线核验</footer>
+</div>
+</body>
+</html>
