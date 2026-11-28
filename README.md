@@ -35,6 +35,15 @@
 3. 按清单下载 5 个分片，逐片校验 SHA-256，拼接为完整安装包，再校验整体 SHA-256。
 4. 校验通过后以 `/S` 静默启动 NSIS 安装。任一环节校验失败即中止，防止损坏或篡改的安装包被安装。
 
+## 部署说明
+
+部署平台为 Cloudflare Workers（Static assets，静态站点），站点根目录为本仓库根，线上域名 `https://calc.us.ci`。
+
+- Cloudflare Workers 单文件上限 **25 MiB**；仓库内最大文件为 15 MiB 的分片，符合要求。
+- **不得**把约 74 MiB 的完整安装包 `Calculator_26.2.15.exe` 放进仓库或站点目录，否则部署会报 `Asset too large`。完整包已在仓库中移除，改为在线安装器 + 分片分发。
+- 入口页为仓库根 `index.html`（计算台）；`calc/index.html` 为同内容副本；`installer/` 目录供 Windows 在线安装器下载。
+- 若部署日志仍报 `Calculator_26.2.15.exe` 过大，说明构建拉取的是旧快照，需在部署平台清除构建缓存后重新部署，或重新 push 触发全新克隆。
+
 ## 版本
 
 当前版本 **26.2.15**（versionCode 260215）。
