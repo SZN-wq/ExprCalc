@@ -27,6 +27,9 @@ const fallbackBase = "https://github.com/SZN-wq/ExprCalc/releases/download/v26.2
 const manifestName = "manifest.json"
 const configName = "server.txt"
 
+// activeProgress 为当前进度窗口（若有）；下载失败退出时也要关闭窗口。
+var activeProgress progressUI
+
 // 整体不再设 Client.Timeout：大文件在慢网下需要更长时间。
 // 只在连接/握手/响应头阶段设超时，传输阶段用单文件超时 + 重试兜底。
 const (
@@ -87,6 +90,15 @@ func main() {
 	}
 	defer os.RemoveAll(tmpDir)
 
+	// 弹出进度窗口：下载分片时实时显示整体进度与当前分片。
+	activeProgress = createProgressUI("正在下载安装程序 · 表达式计算", mf.TotalSize)
+	defer func() {
+		if activeProgress != nil {
+			activeProgress.Close()
+			activeProgress = nil
+		}
+	}()
+
 	// 流式写入最终文件，同时计算整体 SHA-256（避免把 77MB 读进内存再复制一份）。
 	fmt.Println("[2/5] Downloading parts...")
 	out := filepath.Join(tmpDir, mf.FileName)
@@ -97,9 +109,11 @@ func main() {
 	defer fo.Close()
 
 	totalHash := sha256.New()
+	var assembled int64 // 已合并到最终文件的字节数，作为整体进度基线
 	for i, p := range mf.Parts {
 		partPath := filepath.Join(tmpDir, p.Name+".part")
-		if err := downloadPart(client, strings.TrimRight(base, "/")+"/"+p.Name, partPath, p.Size); err != nil {
+		detail := fmt.Sprintf("正在下载分片 %d/%d：%s", i+1, len(mf.Parts), p.Name)
+		if err := downloadPart(client, strings.TrimRight(base, "/")+"/"+p.Name, partPath, p.Size, activeProgress, assembled, mf.TotalSize, detail); err != nil {
 			fail(fmt.Sprintf("下载 %s 失败（已重试 %d 次）\n请检查网络后重新运行安装器", p.Name, maxRetries), err)
 		}
 		gotSum, gotSize, err := hashAndSize(partPath)
@@ -121,6 +135,10 @@ func main() {
 		os.Remove(partPath)
 		if err != nil {
 			fail("cannot assemble installer", err)
+		}
+		assembled += p.Size
+		if activeProgress != nil {
+			activeProgress.Update(assembled, mf.TotalSize, fmt.Sprintf("已下载并校验 %d/%d 个分片", i+1, len(mf.Parts)))
 		}
 		fmt.Printf("      part %d/%d  %s  OK\n", i+1, len(mf.Parts), p.Name)
 	}
@@ -224,7 +242,8 @@ func getWithTimeout(c *http.Client, url string, timeout time.Duration, dst io.Wr
 
 // downloadPart 带重试 + 断点续传地下载一个文件到 path。
 // 每次重试从已下载字节处用 Range 继续，慢网超时不会前功尽弃。
-func downloadPart(c *http.Client, url, path string, expectSize int64) error {
+// prog/base/total/detail 用于在下载过程中实时上报整体进度（可为 nil）。
+func downloadPart(c *http.Client, url, path string, expectSize int64, prog progressUI, base, total int64, detail string) error {
 	var lastErr error
 	for attempt := 1; attempt <= maxRetries; attempt++ {
 		var have int64
@@ -236,7 +255,7 @@ func downloadPart(c *http.Client, url, path string, expectSize int64) error {
 				os.Remove(path)
 			}
 		}
-		err := getRangeWithTimeout(c, url, partTimeout, path, have)
+		err := getRangeWithTimeout(c, url, partTimeout, path, have, prog, base, total, detail)
 		if err == nil {
 			return nil
 		}
@@ -250,7 +269,8 @@ func downloadPart(c *http.Client, url, path string, expectSize int64) error {
 }
 
 // getRangeWithTimeout 从 offset 处续传到 path；offset>0 时带 Range 头并追加写入。
-func getRangeWithTimeout(c *http.Client, url string, timeout time.Duration, path string, offset int64) error {
+// 下载过程中把字节流写入 progressWriter，实时驱动进度条。
+func getRangeWithTimeout(c *http.Client, url string, timeout time.Duration, path string, offset int64, prog progressUI, base, total int64, detail string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -270,8 +290,10 @@ func getRangeWithTimeout(c *http.Client, url string, timeout time.Duration, path
 	}
 	// 服务器忽略 Range 返回 200：从头覆盖；返回 206：追加续传。
 	mode := os.O_WRONLY | os.O_CREATE
+	startDone := offset
 	if resp.StatusCode == http.StatusOK {
 		mode |= os.O_TRUNC
+		startDone = 0 // 从头开始，进度基线归零
 	} else {
 		mode |= os.O_APPEND
 	}
@@ -279,7 +301,12 @@ func getRangeWithTimeout(c *http.Client, url string, timeout time.Duration, path
 	if err != nil {
 		return err
 	}
-	_, err = io.Copy(f, resp.Body)
+	if prog != nil {
+		pw := &progressWriter{w: f, prog: prog, base: base, total: total, detail: detail, done: startDone}
+		_, err = io.Copy(pw, resp.Body)
+	} else {
+		_, err = io.Copy(f, resp.Body)
+	}
 	f.Close()
 	return err
 }
@@ -322,6 +349,11 @@ func fail(msg string, err error) {
 		detail += "\n" + err.Error()
 	}
 	fmt.Println("ERROR:", detail)
+	// 先关掉进度窗口，再弹出错误框，避免错误时残留一个卡住的进度窗口。
+	if activeProgress != nil {
+		activeProgress.Close()
+		activeProgress = nil
+	}
 	// 黑窗口已隐藏：Windows 下用弹窗显示错误，非 Windows 测试模式仍输出到控制台。
 	userError(detail)
 	os.Exit(1)
