@@ -39,7 +39,7 @@
 
 - `ExprCalc-android/` — 安卓版源码（AndroidManifest、smali、assets、资源）
 - `ExprCalc-win/` — Windows 版源码（Electron 主程序 + Go 在线安装引导器）
-- 网页版源码位于独立仓库 [ExprCalc-web](https://github.com/SZN-wq/ExprCalc-web)
+- 网页版源码位于独立仓库
 
 ## 安全校验
 
