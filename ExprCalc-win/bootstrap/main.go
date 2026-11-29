@@ -23,7 +23,7 @@ import (
 )
 
 const defaultBase = "https://calc.shenzn.de5.net/installer/"
-const fallbackBase = "https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.16/"
+const fallbackBase = "https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.17/"
 const manifestName = "manifest.json"
 const configName = "server.txt"
 
