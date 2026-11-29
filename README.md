@@ -6,11 +6,11 @@
 
 | 版本 | 获取方式 | 说明 |
 |---|---|---|
-| 网页版 | 打开 [calc.shenzn.de5.net](https://calc.shenzn.de5.net) | 即开即用，无需安装 |
+| 网页版 | 打开 [shenzn.de5.net/calc](https://shenzn.de5.net/calc) | 即开即用，无需安装 |
 | 安卓版 | 下载 APK 安装包 | 安装后可离线使用 |
 | Windows 版 | 下载在线安装器（约 7MB） | 双击后从本站联网获取完整包，再打开安装向导选择目录安装 |
 
-安装包与校验账本默认从 [本站下载中心](https://calc.shenzn.de5.net/installer/) 获取（国内直连、无需访问 GitHub）；本仓库的 [Releases](https://github.com/SZN-wq/ExprCalc/releases) 保留完整备份，安装器在无法连接本站时会自动切换到 GitHub。
+安装包与校验账本默认从 [本站下载中心](https://shenzn.de5.net/calc/installer/) 获取（国内直连、无需访问 GitHub）；本仓库的 [Releases](https://github.com/SZN-wq/ExprCalc/releases) 保留完整备份，安装器在无法连接本站时会自动切换到 GitHub。
 
 ## 当前版本
 
