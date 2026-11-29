@@ -1,14 +1,18 @@
 // ExprCalc Bootstrap Installer
-// Small Windows stub that downloads split parts of the full NSIS installer
-// from the deploy host, verifies SHA-256, reassembles, and launches setup.
+// Small Windows stub that downloads the full NSIS installer from GitHub
+// Releases, verifies SHA-256 (per part + full), and launches the graphical
+// setup wizard so the user can pick an install directory.
 package main
 
 import (
+	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -21,6 +25,14 @@ import (
 const defaultBase = "https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.16/"
 const manifestName = "manifest.json"
 const configName = "server.txt"
+
+// 整体不再设 Client.Timeout：大文件在慢网下需要更长时间。
+// 只在连接/握手/响应头阶段设超时，传输阶段用单文件超时 + 重试兜底。
+const (
+	partTimeout     = 20 * time.Minute // 单个文件的传输上限
+	manifestTimeout = 2 * time.Minute  // manifest 很小，超时短一些
+	maxRetries      = 3
+)
 
 type Part struct {
 	Name   string `json:"name"`
@@ -44,13 +56,15 @@ func main() {
 	fmt.Println("============================================")
 	fmt.Println()
 
-	// 黑窗口已隐藏，用弹窗告知用户正在下载（图形安装向导随后会自动弹出）。
-	userNotice("正在联网下载「表达式计算」安装程序，请稍候。\n下载完成后会自动打开安装向导，届时可以选择安装目录。")
+	// 黑窗口已隐藏：下载过程较长，先用弹窗给用户明确预期，避免以为程序卡死。
+	userNotice("正在联网下载「表达式计算」安装程序（约 77MB）。\n" +
+		"网络较慢时可能需要几分钟，期间无需操作。\n" +
+		"下载并校验完成后会自动打开安装向导，届时可以选择安装目录。")
 
 	base := resolveBase()
 	fmt.Println("[1/5] Download source:", base)
 
-	client := &http.Client{Timeout: 10 * time.Minute}
+	client := newHTTPClient()
 
 	// fetch manifest
 	mf, err := fetchManifest(client, strings.TrimRight(base, "/")+"/"+manifestName)
@@ -67,43 +81,64 @@ func main() {
 	}
 	defer os.RemoveAll(tmpDir)
 
-	// download + verify each part
+	// 流式写入最终文件，同时计算整体 SHA-256（避免把 77MB 读进内存再复制一份）。
 	fmt.Println("[2/5] Downloading parts...")
-	buf := make([]byte, 0, mf.TotalSize)
+	out := filepath.Join(tmpDir, mf.FileName)
+	fo, err := os.Create(out)
+	if err != nil {
+		fail("cannot create installer file", err)
+	}
+	defer fo.Close()
+
+	totalHash := sha256.New()
 	for i, p := range mf.Parts {
-		b, err := fetchBytes(client, strings.TrimRight(base, "/")+"/"+p.Name)
+		partPath := filepath.Join(tmpDir, p.Name+".part")
+		if err := downloadPart(client, strings.TrimRight(base, "/")+"/"+p.Name, partPath, p.Size); err != nil {
+			fail(fmt.Sprintf("下载 %s 失败（已重试 %d 次）\n请检查网络后重新运行安装器", p.Name, maxRetries), err)
+		}
+		gotSum, gotSize, err := hashAndSize(partPath)
 		if err != nil {
-			fail(fmt.Sprintf("download %s failed", p.Name), err)
+			fail("cannot inspect downloaded part", err)
 		}
-		if int64(len(b)) != p.Size {
-			fail(fmt.Sprintf("size mismatch %s", p.Name), fmt.Errorf("got %d, want %d", len(b), p.Size))
+		if gotSize != p.Size {
+			fail(fmt.Sprintf("size mismatch %s", p.Name), fmt.Errorf("got %d, want %d", gotSize, p.Size))
 		}
-		if sum := sha256Hex(b); sum != p.SHA256 {
-			fail(fmt.Sprintf("checksum mismatch %s", p.Name), fmt.Errorf("got %s, want %s", sum, p.SHA256))
+		if gotSum != p.SHA256 {
+			fail(fmt.Sprintf("checksum mismatch %s", p.Name), fmt.Errorf("got %s, want %s", gotSum, p.SHA256))
 		}
-		buf = append(buf, b...)
+		pf, err := os.Open(partPath)
+		if err != nil {
+			fail("cannot open downloaded part", err)
+		}
+		_, err = io.Copy(io.MultiWriter(fo, totalHash), pf)
+		pf.Close()
+		os.Remove(partPath)
+		if err != nil {
+			fail("cannot assemble installer", err)
+		}
 		fmt.Printf("      part %d/%d  %s  OK\n", i+1, len(mf.Parts), p.Name)
+	}
+	if err := fo.Close(); err != nil {
+		fail("cannot finalize installer file", err)
+	}
+	if err := os.Chmod(out, 0755); err != nil {
+		fail("cannot set installer permissions", err)
 	}
 
 	// full checksum
 	fmt.Println("[3/5] Verifying full package...")
-	if int64(len(buf)) != mf.TotalSize {
-		fail("full size mismatch", fmt.Errorf("got %d, want %d", len(buf), mf.TotalSize))
+	if info, err := os.Stat(out); err == nil && info.Size() != mf.TotalSize {
+		fail("full size mismatch", fmt.Errorf("got %d, want %d", info.Size(), mf.TotalSize))
 	}
-	if sum := sha256Hex(buf); sum != mf.SHA256 {
+	if sum := hex.EncodeToString(totalHash.Sum(nil)); sum != mf.SHA256 {
 		fail("full checksum mismatch", fmt.Errorf("got %s, want %s", sum, mf.SHA256))
 	}
 	fmt.Println("      SHA-256 OK")
 
-	// write assembled installer
 	fmt.Println("[4/5] Assembling installer...")
-	out := filepath.Join(tmpDir, mf.FileName)
-	if err := os.WriteFile(out, buf, 0755); err != nil {
-		fail("cannot write installer", err)
-	}
 	fmt.Println("      Ready:", out)
 
-	// launch setup —— 不再使用 /S 静默安装，改为弹出 NSIS 图形安装向导，
+	// launch setup —— 不使用 /S 静默安装，启动 NSIS 图形安装向导，
 	// 用户可在向导中自行选择安装目录。
 	fmt.Println("[5/5] Launching setup wizard (interactive)...")
 	if runtime.GOOS == "windows" {
@@ -145,13 +180,111 @@ func resolveBase() string {
 	return defaultBase
 }
 
-func fetchManifest(c *http.Client, url string) (*Manifest, error) {
-	b, err := fetchBytes(c, url)
+// newHTTPClient 不设整体 Timeout：只在连接/握手/响应头阶段设限，
+// 传输阶段由 getWithTimeout 按文件单独控制，慢网也能下完大文件。
+func newHTTPClient() *http.Client {
+	tr := &http.Transport{
+		Proxy: http.ProxyFromEnvironment,
+		DialContext: (&net.Dialer{
+			Timeout:   30 * time.Second,
+			KeepAlive: 30 * time.Second,
+		}).DialContext,
+		TLSHandshakeTimeout:   30 * time.Second,
+		ResponseHeaderTimeout: 60 * time.Second,
+		IdleConnTimeout:       90 * time.Second,
+	}
+	return &http.Client{Transport: tr}
+}
+
+// getWithTimeout 流式下载到 dst，单文件独立超时。
+func getWithTimeout(c *http.Client, url string, timeout time.Duration, dst io.Writer) error {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
+		return err
+	}
+	resp, err := c.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
+	_, err = io.Copy(dst, resp.Body)
+	return err
+}
+
+// downloadPart 带重试 + 断点续传地下载一个文件到 path。
+// 每次重试从已下载字节处用 Range 继续，慢网超时不会前功尽弃。
+func downloadPart(c *http.Client, url, path string, expectSize int64) error {
+	var lastErr error
+	for attempt := 1; attempt <= maxRetries; attempt++ {
+		var have int64
+		if st, err := os.Stat(path); err == nil {
+			if st.Size() <= expectSize {
+				have = st.Size()
+			} else {
+				// 异常大小，重新下载
+				os.Remove(path)
+			}
+		}
+		err := getRangeWithTimeout(c, url, partTimeout, path, have)
+		if err == nil {
+			return nil
+		}
+		lastErr = err
+		fmt.Printf("      attempt %d/%d failed at %d/%d bytes: %v\n", attempt, maxRetries, have, expectSize, err)
+		if attempt < maxRetries {
+			time.Sleep(time.Duration(attempt) * 2 * time.Second)
+		}
+	}
+	return lastErr
+}
+
+// getRangeWithTimeout 从 offset 处续传到 path；offset>0 时带 Range 头并追加写入。
+func getRangeWithTimeout(c *http.Client, url string, timeout time.Duration, path string, offset int64) error {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return err
+	}
+	if offset > 0 {
+		req.Header.Set("Range", fmt.Sprintf("bytes=%d-", offset))
+	}
+	resp, err := c.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusPartialContent {
+		return fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
+	// 服务器忽略 Range 返回 200：从头覆盖；返回 206：追加续传。
+	mode := os.O_WRONLY | os.O_CREATE
+	if resp.StatusCode == http.StatusOK {
+		mode |= os.O_TRUNC
+	} else {
+		mode |= os.O_APPEND
+	}
+	f, err := os.OpenFile(path, mode, 0644)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(f, resp.Body)
+	f.Close()
+	return err
+}
+
+func fetchManifest(c *http.Client, url string) (*Manifest, error) {
+	var buf bytes.Buffer
+	if err := getWithTimeout(c, url, manifestTimeout, &buf); err != nil {
 		return nil, err
 	}
 	var m Manifest
-	if err := json.Unmarshal(b, &m); err != nil {
+	if err := json.Unmarshal(buf.Bytes(), &m); err != nil {
 		return nil, err
 	}
 	if m.Schema != "CALCBOOT1" {
@@ -163,21 +296,18 @@ func fetchManifest(c *http.Client, url string) (*Manifest, error) {
 	return &m, nil
 }
 
-func fetchBytes(c *http.Client, url string) ([]byte, error) {
-	resp, err := c.Get(url)
+func hashAndSize(path string) (sum string, size int64, err error) {
+	f, err := os.Open(path)
 	if err != nil {
-		return nil, err
+		return "", 0, err
 	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
+	defer f.Close()
+	h := sha256.New()
+	size, err = io.Copy(h, f)
+	if err != nil {
+		return "", 0, err
 	}
-	return io.ReadAll(resp.Body)
-}
-
-func sha256Hex(b []byte) string {
-	s := sha256.Sum256(b)
-	return hex.EncodeToString(s[:])
+	return hex.EncodeToString(h.Sum(nil)), size, nil
 }
 
 func fail(msg string, err error) {
