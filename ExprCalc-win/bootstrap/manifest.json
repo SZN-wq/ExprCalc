@@ -5,12 +5,27 @@
   "fileName": "ExprCalc_26.2.16.exe",
   "totalSize": 76917964,
   "sha256": "f6425ee0563b480df091e7eb3aab4b9de5bdbd9ab4792256abcc1eeff224539e",
-  "partCount": 1,
+  "partCount": 4,
   "parts": [
     {
-      "name": "ExprCalc_26.2.16.exe",
-      "size": 76917964,
-      "sha256": "f6425ee0563b480df091e7eb3aab4b9de5bdbd9ab4792256abcc1eeff224539e"
+      "name": "ExprCalc_26.2.16.exe.part1",
+      "size": 25165824,
+      "sha256": "4725408bff371479869157a3f0914d9275ae0f49395e93e08898985bb5910ad0"
+    },
+    {
+      "name": "ExprCalc_26.2.16.exe.part2",
+      "size": 25165824,
+      "sha256": "837b7276c31a6fbbbbc92f76182679af6617e0679b0f04ebf5a0df367810706b"
+    },
+    {
+      "name": "ExprCalc_26.2.16.exe.part3",
+      "size": 25165824,
+      "sha256": "610b06d200245229ab676115d5aacb768b79ebd20a03d620b77c78a31e69a1b5"
+    },
+    {
+      "name": "ExprCalc_26.2.16.exe.part4",
+      "size": 1420492,
+      "sha256": "d6d5fb7863503b34c2e39afc468fad6a53b805976bada81489999cb2a11dd9d5"
     }
   ]
 }

@@ -22,7 +22,8 @@ import (
 	"time"
 )
 
-const defaultBase = "https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.16/"
+const defaultBase = "https://calc.shenzn.de5.net/installer/"
+const fallbackBase = "https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.16/"
 const manifestName = "manifest.json"
 const configName = "server.txt"
 
@@ -66,8 +67,13 @@ func main() {
 
 	client := newHTTPClient()
 
-	// fetch manifest
+	// fetch manifest（主源失败则自动回退到备用源）
 	mf, err := fetchManifest(client, strings.TrimRight(base, "/")+"/"+manifestName)
+	if err != nil && base == defaultBase {
+		fmt.Println("      primary source failed, trying fallback:", fallbackBase)
+		base = fallbackBase
+		mf, err = fetchManifest(client, strings.TrimRight(base, "/")+"/"+manifestName)
+	}
 	if err != nil {
 		fail("cannot load manifest", err)
 	}
