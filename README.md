@@ -29,7 +29,7 @@
 |---|---|
 | ExprCalc_26.2.16.apk | `3d31e030fe312c4b98eaa4c93c8a586c16fd50e61167d974690ae1b358e1d4a9` |
 | 完整 Windows 安装包 | `f6425ee0563b480df091e7eb3aab4b9de5bdbd9ab4792256abcc1eeff224539e` |
-| ExprCalc-Setup-Bootstrap.exe（在线安装器） | `679b5548587f7c0a29b579b2224156f85e4043c193b9b79e712b29bbdc8658e0` |
+| ExprCalc-Setup-Bootstrap.exe（在线安装器） | `36e663a68092a0fceb1ece83395d16ce32252b5f1acfa423a00580fe40e6789e` |
 
 官方签名证书指纹（SHA-256）：`22c465b783ea65182d3d531206a3158826b8a4401e723de09891d44588d19292`
 
@@ -39,7 +39,7 @@
 
 - `ExprCalc-android/` — 安卓版源码（AndroidManifest、smali、assets、资源）
 - `ExprCalc-win/` — Windows 版源码（Electron 主程序 + Go 在线安装引导器）
-- 网页版源码位于独立仓库
+- 网页版源码位于独立仓库 [ExprCalc-web](https://github.com/SZN-wq/ExprCalc-web)
 
 ## 安全校验
 
