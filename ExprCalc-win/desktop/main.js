@@ -16,8 +16,11 @@ const FP_ENC = [0x29,0x4C,0x50,0x92,0x2D,0x4B,0x51,0x91,0x23,0x4D,0x56,0xC7,0x2D
 const FP_KEY = [0x1B,0x7E,0x33,0xA6];
 const SHARE_ENC = [0x7F,0x3C,0x66,0x7D,0x72,0x23,0x07,0x61,0x70,0x58];
 const SHARE_KEY = [0x3C,0x6B,0x51,0x2E];
-// 校验端点（分段拼接）
-const URL_SEG = ['https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.16/verify.json?sharecode='];
+// 校验端点（分段拼接）：默认走本站下载站，GitHub Releases 作备用
+const VERIFY_BASES = [
+  'https://calc.shenzn.de5.net/installer/verify.json?sharecode=',
+  'https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.16/verify.json?sharecode='
+];
 
 function deobf(enc, key) {
   return Buffer.from(enc.map((b, i) => b ^ key[i % key.length]));
@@ -25,7 +28,22 @@ function deobf(enc, key) {
 const OFFICIAL_PUB = deobf(PUB_ENC, PUB_KEY);           // DER 公钥
 const OFFICIAL_FP = deobf(FP_ENC, FP_KEY).toString('ascii').toLowerCase();
 const SHARE = deobf(SHARE_ENC, SHARE_KEY).toString('ascii');
-const VERIFY_URL = URL_SEG.join('') + SHARE;
+const VERIFY_URL = VERIFY_BASES[0] + SHARE;   // 主源：本站；下游拼接沿用此 URL 的 host 与 query
+
+// 依次尝试各校验端点，任一成功即返回；全部失败才 reject。
+// 避免单个源超时导致"检查更新"毫无反应（历史上 GitHub 直连常超时）。
+function httpGetVerify(timeoutMs) {
+  const urls = VERIFY_BASES.map(function (b) { return b + SHARE; });
+  return new Promise(function (resolve, reject) {
+    var i = 0;
+    function attempt() {
+      if (i >= urls.length) { reject(new Error('all verify endpoints failed')); return; }
+      const url = urls[i++];
+      httpGet(url, timeoutMs || 9000, false).then(function (buf) { resolve(buf); }, function () { attempt(); });
+    }
+    attempt();
+  });
+}
 
 // 当前 exe 版本（与 verify.json 的 exeVersionCode 比较）
 const APP_VERSION = app.getVersion();               // 26.2.16
@@ -335,7 +353,7 @@ function unzipToDir(zipPath, destDir) {
 // 资源更新主流程：检查资源版本 → 下载 → SHA256+RSA 校验 → 解压 → 写状态 → 下次启动生效
 async function checkResUpdate() {
   let json;
-  try { json = (await httpGet(VERIFY_URL, 9000, false)).toString('utf-8'); }
+  try { json = (await httpGetVerify(9000)).toString('utf-8'); }
   catch (e) {
     dialog.showMessageBox(mainWindow, { type: 'warning', title: '资源更新', message: '无法连接更新服务器，请检查网络后重试。' });
     return;
@@ -476,9 +494,22 @@ function deriveDownloadUrl(kind) {
 async function checkUpdate(silentWhenLatest) {
   let json;
   try {
-    const buf = await httpGet(VERIFY_URL, 9000, false);
+    const buf = await httpGetVerify(9000);
     json = buf.toString('utf-8');
-  } catch (e) { return; }  // 无网：静默跳过
+  } catch (e) {
+    // 所有校验端点都连不上：启动自动检查保持静默；手动检查则明确提示，避免"点了没反应"
+    if (!silentWhenLatest) {
+      dialog.showMessageBox(mainWindow, {
+        type: 'warning',
+        buttons: ['确定'],
+        defaultId: 0,
+        cancelId: 0,
+        title: '检查更新失败',
+        message: '无法连接更新服务器，请检查网络后重试。'
+      });
+    }
+    return;
+  }
 
   // 信任根：在线签名指纹必须等于内置官方指纹，否则不信任元数据、不检查更新
   const onlineFp = jsonValue(json, 'fingerprint');
