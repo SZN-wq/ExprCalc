@@ -197,6 +197,61 @@
     // 轻量提示：借用 warn 区短暂显示，不打断计算流程
     try { showWarn(msg); setTimeout(function () { showWarn(''); }, 900); } catch (e) {}
   }
+  // 通用信息弹窗：复用 .modal/.sheet 样式，动态创建，避免依赖页面预置元素（两端通用）
+  function showInfoDialog(title, message, detail) {
+    try {
+      var old = document.getElementById('__infoDialog');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      var wrap = document.createElement('div');
+      wrap.className = 'modal';
+      wrap.id = '__infoDialog';
+      var sheet = document.createElement('div');
+      sheet.className = 'sheet';
+      sheet.style.maxWidth = '380px';
+      var hd = document.createElement('div');
+      hd.className = 'sheet-hd';
+      var h2 = document.createElement('h2');
+      h2.style.fontSize = '16px';
+      h2.textContent = title || '提示';
+      var close = document.createElement('button');
+      close.className = 'close';
+      close.type = 'button';
+      close.setAttribute('aria-label', '关闭');
+      close.textContent = '×';
+      hd.appendChild(h2);
+      hd.appendChild(close);
+      var bd = document.createElement('div');
+      bd.className = 'sheet-bd';
+      bd.style.padding = '20px 22px 24px';
+      var p = document.createElement('div');
+      p.style.fontSize = '14px';
+      p.textContent = message || '';
+      bd.appendChild(p);
+      if (detail) {
+        var d = document.createElement('div');
+        d.style.cssText = 'margin-top:10px;font-size:12px;color:var(--muted)';
+        d.textContent = detail;
+        bd.appendChild(d);
+      }
+      var ok = document.createElement('button');
+      ok.type = 'button';
+      ok.textContent = '确定';
+      ok.style.cssText = 'display:block;margin:20px auto 0;padding:8px 28px;border:none;border-radius:9px;background:var(--accent);color:#fff;font-size:14px';
+      bd.appendChild(ok);
+      sheet.appendChild(hd);
+      sheet.appendChild(bd);
+      wrap.appendChild(sheet);
+      document.body.appendChild(wrap);
+      function dismiss() {
+        wrap.classList.remove('show');
+        if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+      }
+      close.addEventListener('click', dismiss);
+      ok.addEventListener('click', dismiss);
+      wrap.addEventListener('click', function (e) { if (e.target === wrap) dismiss(); });
+      wrap.classList.add('show');
+    } catch (e) { flashTab(title + '：' + message); }
+  }
 
   // ===== 运行日志：操作审计 + 运行/错误（最多 500 条）=====
   // 每条 { uid, ts, level:'INFO'|'WARN'|'ERROR', cat:'op'|'runtime', action, msg }
@@ -1689,8 +1744,13 @@
           try { logAdd('INFO', 'op', '资源更新', '已下载校验通过 ' + window.fmtResVer(v)); renderLog(); } catch (e) {}
         } else if (r.indexOf('baseline|') === 0) {
           var bv = r.slice(9);
-          flashTab('资源已是最新 (' + window.fmtResVer(bv) + ')');
-          try { logAdd('INFO', 'op', '资源更新', '已是最新版本 ' + window.fmtResVer(bv)); renderLog(); } catch (e) {}
+          var bvf = window.fmtResVer(bv);
+          flashTab('资源已是最新 (' + bvf + ')');
+          // 手动点击检查时明确弹窗提示已是最新；不让用户"点了没反应"
+          if (source === '手动') {
+            showInfoDialog('已是最新版本', '当前资源包已是最新版本，无需更新。', '当前资源版本：' + bvf + '（' + bv + '）');
+          }
+          try { logAdd('INFO', 'op', '资源更新', '已是最新版本 ' + bvf); renderLog(); } catch (e) {}
         } else {
           flashTab('资源更新：' + r);
           try { logAdd('WARN', 'runtime', '资源更新', r); renderLog(); } catch (e) {}
