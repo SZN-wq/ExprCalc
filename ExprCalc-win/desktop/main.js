@@ -19,7 +19,7 @@ const SHARE_KEY = [0x3C,0x6B,0x51,0x2E];
 // 校验端点（分段拼接）：默认走本站下载站，GitHub Releases 作备用
 const VERIFY_BASES = [
   'https://calc.shenzn.de5.net/installer/verify.json?sharecode=',
-  'https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.16/verify.json?sharecode='
+  'https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.17/verify.json?sharecode='
 ];
 
 function deobf(enc, key) {
@@ -46,8 +46,8 @@ function httpGetVerify(timeoutMs) {
 }
 
 // 当前 exe 版本（与 verify.json 的 exeVersionCode 比较）
-const APP_VERSION = app.getVersion();               // 26.2.16
-const APP_VERSION_CODE = 260216;
+const APP_VERSION = app.getVersion();               // 26.2.17
+const APP_VERSION_CODE = 260217;
 
 let mainWindow = null;
 
@@ -486,7 +486,7 @@ function deriveDownloadUrl(kind) {
   const slash = beforeQuery.lastIndexOf('/');
   const base = beforeQuery.substring(0, slash + 1);          // https://host/<path>/
   const query = VERIFY_URL.substring(q);                     // ?sharecode=...
-  const name = kind === 'exe' ? 'ExprCalc_26.2.16.exe' : 'ExprCalc_26.2.16.apk';
+  const name = kind === 'exe' ? 'ExprCalc_26.2.17.exe' : 'ExprCalc_26.2.17.apk';
   return base + name + query;
 }
 
