@@ -298,7 +298,7 @@
     } catch (e) {}
   }
 
-  // ===== 26.2.16 全操作审计：功能级交互统一写入日志 =====
+  // ===== 26.2.17 全操作审计：功能级交互统一写入日志 =====
   // 仅记录有业务含义的交互（按钮/页签/筛选/帮助/复制/回代/示例等）；
   // 不逐次记录小键盘单键与逐字输入。已有专用日志的动作按 id 去重，避免重复。
   (function installOpAudit() {
@@ -1686,8 +1686,8 @@
       return !!(window.NativeBridge && typeof window.NativeBridge[fn] === 'function');
     }
     // 下载页地址分段拼接，避免明文长链被静态定位
-    var DL_BASE = 'https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.16/';
-    var APK_URL = DL_BASE + 'ExprCalc_26.2.16.apk';
+    var DL_BASE = 'https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.17/';
+    var APK_URL = DL_BASE + 'ExprCalc_26.2.17.apk';
     function openDownload() {
       var opened = false;
       try {
@@ -1899,7 +1899,7 @@ window.__verifyResult = function (source, ok, fingerprint) {
   var SHARE_KEY = [0x3C, 0x6B, 0x51, 0x2E];
   var share = '';
   for (var si = 0; si < SHARE_ENC.length; si++) share += String.fromCharCode(SHARE_ENC[si] ^ SHARE_KEY[si % SHARE_KEY.length]);
-  var VERIFY_URL = 'https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.16/verify.json';
+  var VERIFY_URL = 'https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.17/verify.json';
   function fmt(fp) {
     if (!fp || fp.length < 16) return fp || '（无法读取）';
     var s = fp.replace(/[^0-9a-fA-F]/g, '').toLowerCase();
