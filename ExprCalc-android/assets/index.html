@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>表达式计算</title>
+<style>
+  :root{
+    --bg1:#f4f7fb; --bg2:#eef2f9; --card:#ffffff; --ink:#1f2933; --muted:#6b7280;
+    --line:#e4e9f0; --accent:#2563eb; --accent-d:#1d4ed8;
+    --ok:#0f766e; --err:#b91c1c;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;color:var(--ink);
+    -webkit-overflow-scrolling:touch}
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:linear-gradient(160deg,var(--bg1),var(--bg2))}
+  /* 顶部背景填充区：appbar 上方的留白，用页面背景色填充（标注用的橙黄线不画出） */
+  .top-fill{height:25px;background:#d1d5db;
+    -webkit-user-select:none;user-select:none}
+  .appbar{height:52px;background:#fff;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;padding:0 20px;gap:10px;
+    -webkit-user-select:none;user-select:none}
+  .appbar img{width:26px;height:26px}
+  .appbar .name{font-size:15px;font-weight:700;letter-spacing:.3px}
+  .appbar .ver{margin-left:auto;font-size:11px;color:#9ca3af}
+  .helpbtn{margin-left:12px;font-size:12px;padding:5px 12px;border:1px solid #dbeafe;
+    background:#eff6ff;color:var(--accent);border-radius:999px;cursor:pointer;font-weight:600;
+    transition:all .15s}
+  .helpbtn:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+  /* 功能说明弹层 */
+  .modal{position:fixed;inset:0;z-index:50;background:rgba(15,23,42,.5);display:none;
+    align-items:center;justify-content:center;padding:18px}
+  .modal.show{display:flex}
+  .sheet{background:#fff;border-radius:18px;width:100%;max-width:760px;max-height:88vh;
+    display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.28);overflow:hidden}
+  .sheet-hd{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;
+    align-items:center;justify-content:space-between;-webkit-user-select:none;user-select:none}
+  .sheet-hd h2{margin:0;font-size:18px}
+  .sheet-hd .close{border:none;background:#f1f5f9;color:#475569;width:32px;height:32px;
+    border-radius:50%;cursor:pointer;font-size:20px;line-height:1}
+  .sheet-hd .close:hover{background:#e2e8f0;color:var(--ink)}
+  .sheet-bd{padding:18px 24px 30px;overflow-y:auto;line-height:1.75;font-size:14px;color:#334155}
+  .sheet-bd h3{font-size:15px;margin:22px 0 8px;padding-left:9px;border-left:3px solid var(--accent)}
+  .sheet-bd h3:first-child{margin-top:2px}
+  .sheet-bd p{margin:8px 0}
+  .sheet-bd ul{margin:6px 0;padding-left:20px}
+  .sheet-bd li{margin:5px 0}
+  .sheet-bd table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px;
+    border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .sheet-bd th,.sheet-bd td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  .sheet-bd th{background:#f0f4fa;color:#374151;font-weight:600}
+  .sheet-bd tr:last-child td{border-bottom:none}
+  .sheet-bd .note{font-size:12px;color:var(--muted)}
+  .wrap{max-width:880px;margin:0 auto;padding:26px 22px 96px}
+  /* 底部导航栏：计算 / 变量 两个菜单 */
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;
+    background:#fff;border-top:1px solid var(--line);
+    box-shadow:0 -2px 14px rgba(15,23,42,.07);
+    padding-bottom:env(safe-area-inset-bottom,0)}
+  .tabbar button{flex:1;padding:9px 0 8px;border:none;background:transparent;
+    color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:2px;
+    -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .tabbar button .ic{font-size:20px;line-height:1;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .tabbar button.active{color:var(--accent)}
+  .tabbar button .ic{transition:transform .15s}
+  .tabbar button:active .ic{transform:scale(.9)}
+  /* 输入进行中：小键盘抽屉弹出或系统输入法激活时，底部菜单滑出屏幕，抽屉占满底部 */
+  .tabbar{transition:transform .2s ease}
+  body.inputting .tabbar{transform:translateY(115%);pointer-events:none}
+  body.inputting .pad-sheet{padding-bottom:env(safe-area-inset-bottom,0px)}
+  .page{display:none}
+  .page.active{display:block}
+  header{text-align:center;margin-bottom:20px}
+  h1{font-size:24px;margin:0;letter-spacing:.5px}
+  .sub{color:var(--muted);font-size:13px;margin:8px 0 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    box-shadow:0 8px 24px rgba(37,99,235,.07);padding:22px}
+  .card + .card{margin-top:16px}
+  .card-title{font-size:15px;font-weight:600;color:#1f2933;margin:0 0 14px;
+    display:flex;align-items:center;gap:8px}
+  .card-title .dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+  label{display:block;font-size:13px;font-weight:600;color:#374151;margin-bottom:8px}
+  .inputrow{display:flex;flex-direction:column;gap:10px}
+  /* 表达式框：多行、自动换行、随内容自动长高（上限约 42vh，超出后框内滚动） */
+  #expr{width:100%;min-width:0;min-height:112px;max-height:42vh;padding:13px 15px;
+    font-size:16px;line-height:1.6;color:var(--ink);border:1px solid #cbd5e1;
+    border-radius:10px;outline:none;resize:none;overflow-y:hidden;
+    caret-color:var(--accent);   /* 醒目的蓝色原生光标 */
+    white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  #expr:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+  .go{width:100%;padding:12px 24px;font-size:15px;font-weight:600;color:#fff;background:var(--accent);
+    border:none;border-radius:10px;cursor:pointer;white-space:nowrap;transition:background .15s}
+  .go:hover{background:var(--accent-d)}
+  .go:active{transform:translateY(1px)}
+  .hint{color:var(--muted);font-size:12px;margin-top:10px;line-height:1.8}
+  code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12px;
+    font-family:ui-monospace,Menlo,Consolas,monospace}
+  .examples{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+  .examples button{font-size:12px;padding:5px 11px;border:1px solid var(--line);
+    background:#f8fafc;color:#475569;border-radius:999px;cursor:pointer;
+    font-family:ui-monospace,Menlo,Consolas,monospace;transition:all .15s}
+  .examples button:hover{border-color:var(--accent);color:var(--accent);background:#eff6ff}
+  .warn{background:#fef2f2;color:var(--err);border:1px solid #fecaca;border-radius:10px;
+    padding:12px 14px;font-size:13px;margin:0 0 16px;display:none}
+  .out{margin-top:20px;display:grid;gap:14px}
+  .panel{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .panel .hd{font-size:12px;font-weight:600;letter-spacing:.5px;padding:9px 14px;
+    background:#f0f4fa;color:#374151;border-bottom:1px solid var(--line);
+    display:flex;justify-content:space-between;align-items:center}
+  .panel .hd .copy{border:none;background:transparent;color:var(--accent);cursor:pointer;
+    font-size:12px;padding:2px 6px;border-radius:5px}
+  .panel .hd .copy:hover{background:#e0eaff}
+  .panel .hd .hd-actions{display:flex;gap:2px;align-items:center}
+  .panel .bd{padding:16px}
+  #result{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:20px;font-weight:600;color:var(--ok);word-break:break-word;min-height:26px}
+  #process{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;line-height:1.9;font-size:14px;color:#334155;min-height:24px}
+  .empty{color:#9ca3af;font-weight:400!important}
+  kbd{background:#eef2f7;border:1px solid #d7dee8;border-bottom-width:2px;
+    border-radius:5px;padding:1px 6px;font-size:11px;font-family:inherit}
+
+  /* 内置小键盘 */
+  .keypad{margin-top:12px;background:#f8fafc;border:1px solid var(--line);
+    border-radius:12px;padding:12px;-webkit-user-select:none;user-select:none;max-width:460px}
+  .keypad-hd{font-size:11px;font-weight:600;letter-spacing:.5px;color:#94a3b8;
+    margin:0 0 9px;display:flex;justify-content:space-between;align-items:center}
+  .keypad-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .kbtn{height:40px;min-width:0;padding:0;border:1px solid var(--line);border-radius:8px;
+    background:#fff;color:#1e293b;font-size:15px;font-weight:600;cursor:pointer;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    display:flex;align-items:center;justify-content:center;transition:all .12s;
+    touch-action:manipulation;white-space:nowrap;overflow:hidden}
+  .kbtn:hover{border-color:var(--accent);color:var(--accent);background:#eff6ff}
+  .kbtn:active{transform:translateY(1px);background:#dbeafe}
+  .kbtn.op{background:#eff6ff;color:#1d4ed8;border-color:#dbeafe}
+  .kbtn.fn{background:#f0fdfa;color:#0f766e;border-color:#ccfbf1;font-size:13px}
+  .kbtn.const{background:#fefce8;color:#a16207;border-color:#fef08a;font-size:14px}
+  .kbtn.ctrl{background:#f1f5f9;color:#475569}
+  /* 「输入法」切换键：默认浅蓝提示可点，切到系统键盘后高亮表示当前生效 */
+  /* 变量小键盘：底部抽屉，点输入框滑出，占屏幕下方约一半。
+     层级低于底部导航（z-index 30），导航始终可点；抽屉底部留出导航高度避免压住末行按键。
+     遮罩不拦截点击（pointer-events:none），方便直接点上方的名称/数值框切换目标。 */
+  .pad-modal{position:fixed;inset:0;z-index:25;background:transparent;
+    display:none;pointer-events:none}
+  .pad-modal.show{display:block}
+  .pad-sheet{position:absolute;left:0;right:0;bottom:0;height:46vh;min-height:310px;
+    background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -10px 34px rgba(15,23,42,.22);
+    display:flex;flex-direction:column;pointer-events:auto;
+    animation:padUp .2s ease-out;
+    padding-bottom:calc(56px + env(safe-area-inset-bottom,0px))}
+  @keyframes padUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  .pad-hd{display:flex;align-items:center;gap:8px;padding:9px 12px;
+    border-bottom:1px solid var(--line);-webkit-user-select:none;user-select:none}
+  .pad-hd .t{font-size:13px;font-weight:700;color:#334155}
+  .pad-hd .s{font-size:12px;color:var(--muted)}
+  .pad-hd .sp{flex:1}
+  .pad-ime{border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;font-size:12px;
+    font-weight:600;padding:6px 11px;border-radius:8px;cursor:pointer}
+  .pad-ime:hover{background:#dbeafe}
+  .pad-close{border:none;background:#f1f5f9;color:#475569;width:28px;height:28px;
+    border-radius:8px;font-size:17px;line-height:1;cursor:pointer;flex:none}
+  .pad-close:hover{background:#e2e8f0;color:var(--ink)}
+  /* 九行按键在抽屉里均分高度，小屏自动收缩，超出可滚动；
+     抽屉里按钮高度交给格子（1fr）决定，覆盖固定 40px，避免撑出滚动 */
+  /* 键位网格：20 个半格列 —— 字母 / 数字键各占 2 格（1 个键宽），
+     最左边每多 1 个空格右移 1 格（半个键宽），所以列间距必须为 0，
+     按键间的视觉缝隙改用左右 margin 制造，否则半格偏移会算偏。
+     行高上限 50px（大屏不至于把细长的键拉太高），小屏自动压缩，再不够才滚动。 */
+  .pad-grid{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;   /* 滚到边界不把滚动链传给主界面 */
+    padding:10px 10px 10px;display:grid;
+    grid-template-columns:repeat(20,minmax(0,1fr));
+    column-gap:0;row-gap:6px;align-content:center;
+    grid-auto-rows:minmax(0,50px)}
+  .pad-grid .kbtn{height:100%;min-height:0;margin:0 2px;padding:0}
+  /* 辅助行：控制键 ← → ⌫ 排在最右，普通键 . ? 在左；清空已移除 */
+  .pad-aux{display:flex;gap:6px;padding:9px 12px 0}
+  .pad-aux .kbtn{flex:1;min-width:0;height:34px;font-size:13px;padding:0}
+  /* 「大写」键：宽 1.5 个字母键；空心 ⇧ = 当前小写，点亮为实心 ⬆ = 当前大写 */
+  .kbtn.shift{background:#f1f5f9;color:#475569;font-size:16px;line-height:1;margin:0 2px}
+  .kbtn.shift.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+  .pad-switch{display:block;width:100%;margin-top:10px;padding:9px 12px;
+    border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;border-radius:9px;
+    font-size:12.5px;font-weight:600;cursor:pointer}
+  .pad-switch[hidden]{display:none}
+  .kbtn.k2{grid-column:span 2}
+  @media(max-width:560px){
+    .kbtn{height:38px;font-size:14px}
+    .kbtn.fn{font-size:13px}
+    .keypad-hd .hd-tips{display:none}
+  }
+
+  .varform{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .varform input{padding:11px 13px;font-size:14px;color:var(--ink);border:1px solid #cbd5e1;
+    border-radius:9px;outline:none;caret-color:var(--accent);   /* 醒目的原生光标 */
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  #varName{width:92px}
+  #varVal{width:132px}
+  .varform input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.13)}
+  .vbtn{padding:11px 15px;font-size:13px;font-weight:600;border-radius:9px;cursor:pointer;
+    border:1px solid var(--line);background:#f8fafc;color:#475569;transition:all .15s}
+  .vbtn:hover{border-color:var(--accent);color:var(--accent);background:#eff6ff}
+  .vbtn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .vbtn.primary:hover{background:var(--accent-d);border-color:var(--accent-d);color:#fff}
+  .vbtn.danger:hover{border-color:var(--err);color:var(--err);background:#fef2f2}
+  .varlist-panel{margin-top:18px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .varlist-panel .hd{font-size:12px;font-weight:600;letter-spacing:.5px;padding:9px 14px;
+    background:#f0f4fa;color:#374151;border-bottom:1px solid var(--line);
+    display:flex;justify-content:space-between;align-items:center}
+  .varlist-panel .hd .count{color:var(--accent)}
+  .varlist-panel .bd{padding:14px;min-height:52px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .chip{display:inline-flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;
+    background:#eff6ff;border:1px solid #dbeafe;border-radius:999px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#1e40af}
+  .chip .eq{color:#93b4e6}
+  .chip .val{font-weight:600;color:#1d4ed8}
+  .chip .x{border:none;background:transparent;color:#3b82f6;cursor:pointer;font-size:15px;
+    line-height:1;padding:0 2px;border-radius:50%}
+  .chip .x:hover{color:var(--err);background:#fee2e2}
+  /* 历史记录 */
+  .hist-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .hist-toolbar .count{font-size:12px;color:var(--muted)}
+  .hist-clear{border:1px solid var(--line);background:#fff;color:var(--err);border-radius:8px;
+    padding:6px 12px;font-size:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .hist-clear:hover{background:#fef2f2;border-color:var(--err)}
+  .hist-clear.armed{background:#fee2e2;border-color:var(--err);color:#b91c1c;font-weight:700}
+  .hist-actions{display:flex;gap:8px}
+  .hist-del{border:1px solid var(--line);background:#fff;color:var(--accent);border-radius:8px;
+    padding:6px 12px;font-size:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .hist-del:hover{background:#eff6ff;border-color:var(--accent)}
+  .hist-del.confirming{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  .hist-item.selecting{cursor:pointer}
+  .hist-item.selected{background:#e0eaff;border-color:var(--accent)}
+  .hist-topleft{display:inline-flex;align-items:center;gap:8px}
+  .hist-check{display:inline-flex;align-items:center;justify-content:center;
+    width:18px;height:18px;border:1.5px solid var(--line);border-radius:5px;background:#fff;
+    color:#fff;font-size:12px;font-weight:700;line-height:1;flex:none}
+  .hist-check.on{background:var(--accent);border-color:var(--accent)}
+  .hist-list{display:flex;flex-direction:column;gap:8px}
+  .hist-item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;
+    cursor:pointer;transition:border-color .15s,background .15s;-webkit-tap-highlight-color:transparent}
+  .hist-item:hover{border-color:var(--accent);background:#f8faff}
+  .hist-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px}
+  .hist-kind{font-size:11px;padding:1px 7px;border-radius:999px;font-weight:600}
+  .hist-kind.calc{background:#e0eaff;color:var(--accent-d)}
+  .hist-kind.var{background:#fef3c7;color:#b45309}
+  .hist-time{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .hist-expr{font-size:14px;color:#1e293b;overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap;line-height:1.6}
+  .hist-res{font-size:13px;color:var(--ok);margin-top:3px;overflow-wrap:anywhere;word-break:break-word;line-height:1.6}
+  .hist-empty{color:var(--muted);font-size:13px;text-align:center;padding:36px 10px}
+  .hist-tap{font-size:11px;color:#93a3b8;margin-top:10px;text-align:center}
+  /* 日志 */
+  .log-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap}
+  .log-left{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .log-scope{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;-webkit-tap-highlight-color:transparent}
+  .log-scopebtn{border:0;background:#fff;color:var(--muted);padding:5px 10px;font-size:12px;cursor:pointer}
+  .log-scopebtn + .log-scopebtn{border-left:1px solid var(--line)}
+  .log-scopebtn.active{background:var(--accent);color:#fff;font-weight:600}
+  .log-filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .log-filter{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;
+    padding:4px 12px;font-size:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .log-filter.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .log-list{display:flex;flex-direction:column;gap:0}
+  .log-line{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.7;
+    color:#1e293b;overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap;
+    padding:3px 4px;border-bottom:1px solid #eef2f7;-webkit-tap-highlight-color:transparent}
+  .log-line:nth-child(even){background:#fafbfc}
+  .log-line .lg-time{color:#64748b}
+  .log-line .lg-lv{font-weight:700}
+  .log-line.lv-error .lg-lv{color:var(--err)}
+  .log-line.lv-warn  .lg-lv{color:#d97706}
+  .log-line.lv-info  .lg-lv{color:var(--accent)}
+  .log-line .lg-msg{color:#334155}
+  .log-toolbtn{border:1px solid var(--line);background:#fff;color:var(--accent);border-radius:8px;
+    padding:6px 12px;font-size:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .log-toolbtn:hover{background:#eff6ff;border-color:var(--accent)}
+  .log-tip{font-size:11px;color:#93a3b8;margin-top:10px;text-align:center}
+  footer{text-align:center;color:#9ca3af;font-size:11px;margin-top:20px}
+  .integrity-badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-weight:600;cursor:help}
+  .integrity-badge.ok{background:#dcfce7;color:#15803d}
+  .integrity-badge.bad{background:#fee2e2;color:#b91c1c}
+  /* 带外核对卡片 */
+  .oob-box{background:linear-gradient(150deg,#1e293b,#0f172a);color:#e2e8f0;border-radius:12px;
+    padding:14px 15px;margin:12px 0}
+  .oob-box .t{font-size:14px;font-weight:750;color:#fff;margin-bottom:7px}
+  .oob-box .d{font-size:12px;line-height:1.75;color:#cbd5e1;margin-bottom:11px}
+  .oob-box .d b{color:#fbbf24}
+  .oob-btn{display:inline-block;background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;border:none;
+    border-radius:9px;padding:9px 15px;font-size:13px;font-weight:700;cursor:pointer}
+  .oob-btn:active{filter:brightness(.92)}
+  .oob-fp{margin-top:11px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+    border-radius:9px;padding:10px 11px}
+  .oob-fp .lb{font-size:11px;color:#94a3b8;margin-bottom:5px}
+  .oob-fp .v{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;color:#fbbf24;
+    word-break:break-all;letter-spacing:.3px;line-height:1.7}
+  .oob-fp .ts{font-size:11px;color:#94a3b8;margin-top:7px}
+  .oob-fp .ts b{color:#cbd5e1}
+  .oob-note{font-size:11px;color:#94a3b8;line-height:1.7;margin-top:9px}
+  .oob-url{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;color:#93c5fd;word-break:break-all}
+  /* ===== 首页（26.1.14 新增）===== */
+  .home-hero{background:linear-gradient(135deg,#2563eb,#1e40af);color:#fff;border-radius:16px;
+    padding:22px 24px;box-shadow:0 10px 30px rgba(37,99,235,.22)}
+  .home-hero h1{font-size:22px;margin:0 0 8px;color:#fff;letter-spacing:.5px}
+  .home-hero p{margin:0;font-size:13px;line-height:1.8;color:#dbeafe}
+  .home-hero .badges{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
+  .home-hero .badges span{font-size:11px;padding:4px 10px;border-radius:999px;
+    background:rgba(255,255,255,.16);color:#eff6ff;font-weight:600}
+  .home-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+  .home-feat{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:16px 18px;box-shadow:0 6px 18px rgba(37,99,235,.06)}
+  .home-feat .fi{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;
+    justify-content:center;font-size:18px;background:#eff6ff;color:var(--accent);margin-bottom:10px}
+  .home-feat h3{margin:0 0 6px;font-size:14px}
+  .home-feat p{margin:0;font-size:12px;line-height:1.7;color:var(--muted)}
+  .upd-panel{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .upd-row{display:flex;align-items:center;gap:12px;padding:15px 18px}
+  .upd-row + .upd-row{border-top:1px solid var(--line)}
+  .upd-row .ui{width:34px;height:34px;flex:none;border-radius:9px;display:flex;align-items:center;
+    justify-content:center;font-size:17px;background:#eff6ff;color:var(--accent)}
+  .upd-row .um{flex:1;min-width:0}
+  .upd-row .um .ut{font-size:13px;font-weight:700}
+  .upd-row .um .uv{font-size:11px;color:var(--muted);margin-top:3px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .upd-row .ubtn{flex:none;font-size:12px;font-weight:600;padding:7px 14px;border:1px solid #bfdbfe;
+    background:#eff6ff;color:var(--accent);border-radius:999px;cursor:pointer;transition:all .15s}
+  .auto-sw{position:relative;display:inline-block;width:42px;height:24px;flex:none}
+  .auto-sw input{position:absolute;opacity:0;width:0;height:0}
+  .auto-sw .track{position:absolute;inset:0;background:#cbd5e1;border-radius:999px;transition:background .2s;cursor:pointer}
+  .auto-sw .track:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;
+    background:#fff;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
+  .auto-sw input:checked + .track{background:var(--accent)}
+  .auto-sw input:checked + .track:before{transform:translateX(18px)}
+  .home-note{font-size:11px;color:var(--muted);line-height:1.7;margin:10px 2px 0}
+</style>
+</head>
+<body>
+  <div class="top-fill" style="position:fixed;top:0;left:0;right:0;z-index:20;height:25px;background:#d1d5db;-webkit-user-select:none;user-select:none"></div>
+  <div class="appbar" style="margin-top:25px">
+    <img src="icon.png" alt="logo">
+    <span class="name">表达式计算</span>
+    <button class="helpbtn" id="helpBtn" type="button">功能说明</button>
+    <span class="ver">v26.2.16 · Android 版</span>
+  </div>
+
+  <div class="wrap">
+    <header>
+      <h1>表达式计算 安卓计算应用</h1>
+      <p class="sub">算术 / 整式 / 方程 / 不等式 / 真假判断 —— 一个「计算」入口，附解答题过程与变量设置</p>
+    </header>
+
+    <div class="warn" id="warn"></div>
+
+    <!-- 菜单零：首页（26.1.14 新增，默认页） -->
+    <div class="page active" id="pageHome">
+    <div class="home-hero">
+      <h1>表达式计算 计算应用</h1>
+      <p>把算术、整式化简、解方程、解不等式、真假判断合并进一个「计算」入口，附中文解答题过程与变量设置。计算内核为纯 JavaScript，不依赖 eval，完全离线可用。</p>
+      <div class="badges"><span>∑ 算术与函数</span><span>整式化简</span><span>方程 / 不等式</span><span>中文解答过程</span><span>历史 / 日志</span></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="card-title"><span class="dot"></span>更新管理</div>
+      <div class="upd-panel">
+        <div class="upd-row">
+          <div class="ui">⬆</div>
+          <div class="um"><div class="ut">软件本体</div><div class="uv">当前版本 <span id="homeAppVer">v26.2.16</span></div></div>
+          <button type="button" class="ubtn" id="homeUpdateApp">检查更新</button>
+        </div>
+        <div class="upd-row">
+          <div class="ui">◈</div>
+          <div class="um"><div class="ut">资源包</div><div class="uv">当前资源版本 <span id="homeResVer">2026-11-22 22:12:18</span></div></div>
+          <button type="button" class="ubtn" id="homeUpdateRes">检查更新</button>
+        </div>
+        <div class="upd-row">
+          <div class="ui">⚙</div>
+          <div class="um"><div class="ut">自动更新</div><div class="uv">开启后软件与资源在启动时自动检查更新</div></div>
+          <label class="auto-sw"><input type="checkbox" id="autoUpdateSwitch" checked><span class="track"></span></label>
+        </div>
+      </div>
+      <p class="home-note">「软件本体」更新需下载 APK 并安装；「资源包」更新计算内核、功能说明文案与图标，不改变软件版本、下次启动生效。自动更新关闭时，仅可通过上方按钮手动检查更新。</p>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="card-title"><span class="dot"></span>软件功能</div>
+      <div class="home-grid">
+        <div class="home-feat"><div class="fi">∑</div><h3>一个计算入口</h3><p>四则、乘方、根式、三角、对数、隐式乘法，支持方程与不等式，结果与过程一次给出。</p></div>
+        <div class="home-feat"><div class="fi">x</div><h3>变量与解答过程</h3><p>设置未知数的值代入计算，每步中文解答题格式，结果可回代、可复制。</p></div>
+        <div class="home-feat"><div class="fi">▤</div><h3>历史与日志</h3><p>自动记录最近 200 条计算；只读运行日志可按级别筛选并导出为文本文件。</p></div>
+      </div>
+    </div>
+    </div><!-- /pageHome -->
+
+    <!-- 菜单一：计算 -->
+    <div class="page" id="pageCalc">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>计算</div>
+      <label for="expr">表达式</label>
+      <div class="inputrow">
+        <!-- 默认 readonly：Android WebView 中 readonly 输入框不弹软键盘；
+             仅当用户点击输入框时移除 readonly 才弹出，点内置小键盘时保持 readonly -->
+        <textarea id="expr" rows="3" autocomplete="off" spellcheck="false" readonly
+               placeholder="例如：x^2 - 4 = 0"></textarea>
+        <button class="go" id="go" type="button">计算</button>
+      </div>
+      <!-- 系统键盘模式下的回切入口（仅该模式显示） -->
+      <button class="pad-switch" id="calcPadSwitch" type="button" hidden>正在用系统键盘 · 点此切回小键盘</button>
+      <div class="hint">按 <kbd>Enter</kbd> 计算 · <kbd>Shift</kbd>+<kbd>Enter</kbd> 换行 · 长表达式自动折行 · 支持 + − × ÷、^、√( )、| |、sin/cos/tan、log、π/e/∞、隐式乘法、方程与不等式</div>
+      <div class="examples" id="examples"></div>
+
+      <div class="out">
+        <div class="panel">
+          <div class="hd"><span>结果</span><span class="hd-actions"><button class="copy" id="backResult" type="button">回代</button><button class="copy" id="copyResult" type="button">复制</button></span></div>
+          <div class="bd"><div id="result" class="empty">—</div></div>
+        </div>
+        <div class="panel">
+          <div class="hd"><span>计算过程</span><button class="copy" id="copyProcess" type="button">复制</button></div>
+          <div class="bd"><div id="process" class="empty">—</div></div>
+        </div>
+      </div>
+    </div>
+    </div><!-- /pageCalc -->
+
+    <!-- 菜单二：变量 -->
+    <div class="page" id="pageVar">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>变量设置</div>
+      <div class="varform">
+        <input id="varName" type="text" maxlength="8" placeholder="名称，如 x 或 ?"
+               autocomplete="off" spellcheck="false" readonly>
+        <input id="varVal" type="text" maxlength="16" placeholder="数值或算式，如 5 或 1/2+1/3"
+               autocomplete="off" spellcheck="false" readonly>
+        <button class="vbtn primary" id="varSet" type="button">设置</button>
+        <button class="vbtn danger" id="varDel" type="button">删除</button>
+        <button class="vbtn danger" id="varClear" type="button">清空全部</button>
+      </div>
+      <!-- 系统键盘模式下的回切入口（仅该模式显示） -->
+      <button class="pad-switch" id="varPadSwitch" type="button" hidden>正在用系统键盘 · 点此切回小键盘</button>
+      <div class="hint">名称仅支持单个字母（a-d、f-z、A-Z）或 <code>?</code>，小写 <code>e</code> 是常量。数值框可填算式（整式 / 分式，可引用已设变量，如 <code>1/2+1/3</code>、<code>x+3</code>），引擎求出其值后代入。</div>
+
+      <div class="varlist-panel">
+        <div class="hd"><span>当前未知数（实时）</span><span class="count" id="varCount">0 个</span></div>
+        <div class="bd" id="varList"></div>
+      </div>
+    </div>
+    </div><!-- /pageVar -->
+
+    <!-- 菜单三：历史 -->
+    <div class="page" id="pageHist">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>历史记录</div>
+      <div class="hist-toolbar">
+        <span class="count" id="histCount">0 条</span>
+        <span class="hist-actions">
+          <button class="hist-del" id="histDelete" type="button">删除</button>
+          <button class="hist-clear" id="histClear" type="button">清空历史</button>
+        </span>
+      </div>
+      <div class="hist-list" id="histList"></div>
+      <div class="hist-tap">点任意一条可回填 · 最多保留 200 条 · 存储在本机</div>
+    </div>
+    </div><!-- /pageHist -->
+
+    <!-- 菜单四：日志 -->
+    <div class="page" id="pageLog">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>运行日志</div>
+      <div class="log-toolbar">
+        <span class="log-left">
+          <span class="log-scope" id="logScope">
+            <button class="log-scopebtn active" data-scope="session" type="button">本次</button>
+            <button class="log-scopebtn" data-scope="all" type="button">全部</button>
+          </span>
+          <span class="count" id="logCount">0 条</span>
+        </span>
+        <span class="hist-actions">
+          <button class="log-toolbtn" id="logExport" type="button">导出日志</button>
+        </span>
+      </div>
+      <div class="log-filters" id="logFilters">
+        <button class="log-filter active" data-lv="all" type="button">全部</button>
+        <button class="log-filter" data-lv="op" type="button">操作</button>
+        <button class="log-filter" data-lv="runtime" type="button">运行</button>
+        <button class="log-filter" data-lv="error" type="button">错误</button>
+      </div>
+      <div class="log-list" id="logList"></div>
+      <div class="log-tip">默认显示本次打开以来的日志 · 切到「全部」可查看历史 · 导出可自选位置（默认 Download）</div>
+    </div>
+    </div><!-- /pageLog -->
+
+    <footer>计算内核：Calculator.js · 安卓外壳：WebView <span id="integrityBadge" class="integrity-badge" style="display:none"></span></footer>
+  </div>
+
+  <!-- 底部导航栏 -->
+  <nav class="tabbar" id="tabbar">
+    <button type="button" class="active" id="tabHome" aria-label="首页"><span class="ic">&#8962;</span>首页</button>
+    <button type="button" id="tabCalc" aria-label="计算"><span class="ic">&#931;</span>计算</button>
+    <button type="button" id="tabVar" aria-label="变量设置"><span class="ic">x</span>变量设置</button>
+    <button type="button" id="tabHist" aria-label="历史"><span class="ic">&#128336;</span>历史</button>
+    <button type="button" id="tabLog" aria-label="日志"><span class="ic">&#128220;</span>日志</button>
+  </nav>
+
+  <!-- 更新下载进度弹层（下载中显示，不可手动关闭；完成/失败由脚本关闭） -->
+  <div class="modal" id="updateProgressModal">
+    <div class="sheet" style="max-width:380px">
+      <div class="sheet-hd"><h2 style="font-size:16px">正在下载更新</h2></div>
+      <div class="sheet-bd" style="padding:20px 22px 24px">
+        <div id="updFileName" style="font-size:13px;color:var(--muted);margin-bottom:12px">正在连接服务器…</div>
+        <div style="height:12px;border-radius:6px;background:#e2e8f0;overflow:hidden">
+          <div id="updBar" style="height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent-d));transition:width .2s"></div>
+        </div>
+        <div id="updPct" style="text-align:center;margin-top:10px;font-size:15px;font-weight:600;color:var(--accent)">0%</div>
+        <div id="updSize" style="text-align:center;margin-top:4px;font-size:12px;color:var(--muted)"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 功能说明弹层 -->
+  <div class="modal" id="helpModal">
+    <div class="sheet">
+      <div class="sheet-hd">
+        <h2>功能说明</h2>
+        <button class="close" id="helpClose" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="sheet-bd">
+        <p>表达式计算 把<strong>算术、整式化简、解方程、解不等式、真假判断</strong>合并进一个「计算」入口，并附<strong>中文解答题过程</strong>与<strong>变量设置</strong>。计算内核为纯 JavaScript，不依赖 <code>eval</code>，无网络、完全离线。</p>
+
+        <h3>一、支持的运算与函数</h3>
+        <ul>
+          <li>四则运算 <code>+ − × ÷</code>、括号（含全角 <code>（）［］｛｝</code> 自动归一）、一元负号、小数、科学计数法 <code>1e3</code>。</li>
+          <li>乘方 <code>^</code>、平方根 <code>√(…)</code>、绝对值 <code>|…|</code>、三角函数 <code>sin/cos/tan</code>：默认弧度；角度在数字后加 <code>°</code>（或 <code>deg</code>），如 <code>sin30°</code>。</li>
+          <li>对数 <code>log(x)</code>（默认底 10，即常用对数）与 <code>log(x, 底)</code>（指定底数），如 <code>log(8,2)=3</code>；真数与底数须满足定义域。</li>
+          <li>常量 <code>π / e / ∞</code>（别名 <code>pi / inf</code>）；一个算式里出现<strong>多个 π</strong>时保留符号并化简，如 <code>π/6+π/3 → 5π/6</code>。若化简到最简后仍是<strong>多项 π 式</strong>（如 <code>π^31 + 667*π^11</code>），则代入 <code>π≈3.14159…</code> 给出数值，计算过程里可见代入步骤；单一的幂或单项（如 <code>π^5</code>）仍保留符号。</li>
+          <li>隐式乘法自动补号：<code>2x</code>、<code>3π</code>、<code>xy</code>（即 <code>x*y</code>）、<code>(x+1)(x-1)</code>。</li>
+        </ul>
+
+        <h3>二、未知数与变量</h3>
+        <ul>
+          <li>未知数只支持单个字母 <code>a-d、f-z、A-Z</code> 或 <code>?</code>；小写 <code>e</code> 是常量，不作未知数。</li>
+          <li>下方「变量设置」设置某字母的值后，计算时同名字母按该值代入；删除或清空后恢复按符号求解。</li>
+        </ul>
+
+        <h3>三、方程、不等式与结果格式</h3>
+        <table>
+          <thead><tr><th>输入示例</th><th>结果</th></tr></thead>
+          <tbody>
+            <tr><td><code>x^2-4=0</code></td><td><code>x₁=-2,x₂=2</code>（同一未知数的多个解用下标区分）</td></tr>
+            <tr><td><code>x+y=3,2x-y=0</code></td><td><code>x=1,y=2</code>（逗号联立方程组）</td></tr>
+            <tr><td><code>log(8,2)</code></td><td><code>3</code>（以 2 为底；<code>log(100)</code> 默认底 10 → <code>2</code>）</td></tr>
+            <tr><td><code>sin(?)=0.5</code></td><td><code>? = π/6+2kπ ; ? = 5π/6+2kπ</code>（三角通解，k 为整数）</td></tr>
+            <tr><td><code>x^2≤1,x≥0</code></td><td><code>0 ≤ x ≤ 1</code>（不等式组取交集）</td></tr>
+            <tr><td><code>x^2&lt;0</code></td><td><code>∅</code>（无解）</td></tr>
+            <tr><td><code>2+3=5</code></td><td><code>true</code>（无未知数时作真假判断）</td></tr>
+          </tbody>
+        </table>
+        <p class="note">结果符号：或 <code>∨</code>、且 <code>∧</code>、无解 <code>∅</code>、恒真 <code>∈ ℝ</code>。带下标的结果串可原样粘回计算框回显。</p>
+
+        <h3>四、解答题过程</h3>
+        <p>每次计算都给出中文解答题格式的「计算过程」：<code>解：原式 → 移项 / 逐步推导 → 代入检验 → ∴ 结论 → 答：结论</code>，每步一行，结论与「结果」一致、可回代。「答」按题型变化，只有无解时写「解集为」，其余写「解为」。</p>
+
+        <h3>五、使用提示</h3>
+        <ul>
+          <li>输入框按 <kbd>Enter</kbd> 或点「计算」即可计算；点示例标签可一键填入。</li>
+          <li>输入框下方的「小键盘」可点击插入数字、字母、<code>+ − × ÷</code>、<code>^</code>、<code>√( )</code>、<code>| |</code>、<code>sin/cos/tan/log</code>、<code>π/e/∞</code> 等，插入到光标处；函数与根号、绝对值会把光标定位到括号内，键盘上方辅助行的最右侧是左右移动与删除键。</li>
+          <li>结果与过程右上角「复制」可拷到剪贴板。</li>
+        </ul>
+
+                <h3>六、历史记录</h3>
+        <ul>
+          <li>每次计算自动记入底部「历史」菜单，最多保留最近 200 条，持久化在应用数据目录（卸载应用会一并清除）。</li>
+          <li>相同表达式（忽略空格与格式差异）只保留最近一条；点任意一条可把表达式回填到输入框。</li>
+          <li>「选择」模式下可勾选多条后一次性删除；「清空」为两段式确认，避免误删。</li>
+        </ul>
+
+        <h3>七、运行日志</h3>
+        <ul>
+          <li>底部「日志」菜单记录操作与运行事件，分 <code>INFO / WARN / ERROR</code> 三级，可按级别筛选。</li>
+          <li>默认只显示「本次打开软件以来」的日志，可切到「全部」查看历史；日志只读，不可删除或清空，也不记录切页等噪音操作。</li>
+          <li>「导出日志」会打开系统文件选择器让你自选保存位置（默认 Download），保存为 <code>.log</code> 文本。</li>
+        </ul>
+
+        <h3>八、自动更新与分享码</h3>
+        <ul>
+          <li>在「首页 → 更新管理」中更新：<strong>软件本体</strong>更新需下载 APK 并安装；<strong>资源包</strong>更新计算内核、功能说明文案与图标，不改变软件版本，下载后经 SHA-256 + RSA 校验、下次启动生效。已是最新时会明确提示。</li>
+          <li>计算引擎（Calculator.js）走独立热更新到应用数据区，同样经 SHA-256 + RSA 签名校验；无网络时照常离线计算。</li>
+          <li>校验端点与分享码在源码中均做异或混淆，源码无明文，避免被直接定位篡改。</li>
+          <li>版本号规则为 <code>年.本年更新次序.补丁</code>，如 <code>26.1.17</code> 表示 2026 年第 1 次更新的第 17 次补丁。资源另有独立版本号 <code>软件版本.第几个资源</code>（如 <code>26.1.17.1</code>）。</li>
+        </ul>
+
+
+<h3>九、安装包完整性核对</h3>
+
+        <div class="oob-box">
+          <div class="t">🛡 带外核对 · 唯一可信入口</div>
+          <div class="d">App 内的“已验证”提示、内置指纹、联网开关，<b>改包者都能改</b>——甚至把校验模块改成“永远走离线”、把期望指纹换成他自己的签名。因此 App 内自检只作参考，<b>不能当最终依据</b>。唯一可信的做法：用<b>系统浏览器</b>打开官方校验页，用 APK 文件本体或下面的现场指纹去核对。下面的按钮会强制跳出本应用、用系统浏览器打开。</div>
+          <button type="button" class="oob-btn" id="oobOpenBtn">🌐 在系统浏览器中验证真伪</button>
+          <div class="oob-fp">
+            <div class="lb">现场凭证 · 本机读到的签名指纹（供抄到校验页比对）</div>
+            <div class="v" id="oobFp">读取中…</div>
+            <div class="ts">凭证生成时间：<b id="oobTs">—</b></div>
+          </div>
+          <div class="oob-note">官方校验页地址（请认准此域名，系统浏览器打开）：<br><span class="oob-url" id="oobUrlText"></span></div>
+        </div>
+
+        <p><strong>校验策略：在线优先，离线兜底（在线 &gt; 离线）。</strong>本应用内置签名自检（异常时页脚红色「⚠ 签名异常」并弹窗），但 App 内任何校验都可能被逆向篡改。<strong>能联网时，一律以在线校验页的结论为准</strong>；只有在无网络环境下，才退回离线方式核对。</p>
+        <ul>
+          <li><strong>① 在线校验（优先）</strong>：打开官方校验页 <a id="oobLinkInline" href="#" target="_blank" rel="noopener" style="visibility:hidden">安装包签名在线校验</a>，把 APK 拖入即可自动比对。官方指纹基准托管在该在线页、与 APK 分离，改包者无法篡改，结论最可信。</li>
+          <li><strong>② 离线校验（无网时）</strong>：在上述校验页点「保存离线版到本机」，无网时双击本地文件即可离线校验（功能与在线一致）；或用下方手动方法比对官方指纹。</li>
+        </ul>
+        <p style="margin-top:8px">官方签名证书 SHA-256（跨版本固定不变，是稳定的信任根）：</p>
+        <p style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#f1f5f9;padding:8px 10px;border-radius:6px;word-break:break-all;color:#0f172a">22c465b7 83ea6518 2d3d5312 06a31588<br>26b8a440 1e723de0 9891d445 88d19292</p>
+        <ul>
+          <li><strong>手机端（离线）</strong>：用 MT 管理器 / 悟空校验等工具打开 APK，查看「签名信息 → 证书 SHA-256」，与上方比对。</li>
+          <li><strong>电脑端（离线）</strong>：执行 <code>apksigner verify --print-certs 安装包.apk</code>，核对输出的 SHA-256 摘要。</li>
+          <li class="note">注意：文件本身的哈希（SHA-256）每次发版都会变，不能作为跨版本依据；签名证书指纹才是稳定的判据。若在线校验显示异常，即使 App 内显示「已验证」也应以在线结论为准并停止安装。</li>
+        </ul>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- 变量小键盘：点输入框后从底部滑出，占下方约一半 -->
+  <div class="pad-modal" id="varPadModal" aria-hidden="true">
+    <div class="pad-sheet">
+      <div class="pad-hd">
+        <span class="t">小键盘</span>
+        <span class="s" id="varPadTarget">数值</span>
+        <span class="sp"></span>
+        <button class="pad-ime" id="varPadIme" type="button">输入法</button>
+        <button class="pad-close" id="varPadClose" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="pad-aux" id="varPadAux"></div>
+      <div class="pad-grid" id="varKeypadGrid"></div>
+    </div>
+  </div>
+
+  <!-- 计算页小键盘：与变量页同一形式，点表达式框后从底部滑出 -->
+  <div class="pad-modal" id="calcPadModal" aria-hidden="true">
+    <div class="pad-sheet">
+      <div class="pad-hd">
+        <span class="t">小键盘</span>
+        <span class="s">算式</span>
+        <span class="sp"></span>
+        <button class="pad-ime" id="calcPadLetter" type="button">字母</button>
+        <button class="pad-ime" id="calcPadIme" type="button">输入法</button>
+        <button class="pad-close" id="calcPadClose" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="pad-aux" id="calcPadAux"></div>
+      <div class="pad-grid" id="calcPadGrid"></div>
+    </div>
+  </div>
+
+  <!-- 最小 Scratch 运行环境：引擎为 IIFE，加载时调用 Scratch.extensions.register 注册实例 -->
+  <script>
+    window.__calc = null;
+    window.Scratch = {
+      vm: { getLocale: function () { return 'zh-cn'; } },
+      extensions: { register: function (ext) { window.__calc = ext; } },
+      BlockType: { REPORTER: 'reporter', COMMAND: 'command', BOOLEAN: 'boolean' },
+      ArgumentType: { STRING: 'string', NUMBER: 'number', BOOLEAN: 'boolean' }
+    };
+  </script>
+  <script src="https://calc.local/Calculator.js"></script>
+  <script src="renderer.js"></script>
+
+    <!-- ===== 六态交互系统（默认/悬停/按下/加载/聚焦/禁用）· 全部按键 ===== -->
+    <style id="six-state-style">
+    /* 六态：基于 data-six 属性，优于原生伪类，形态沿用表达式计算原生样式 */
+    /* 计算按钮 .go */
+    .go[data-six="hover"]{background:var(--accent-d)}
+    .go[data-six="press"]{background:var(--accent-d);transform:translateY(1px);box-shadow:inset 0 2px 5px rgba(0,0,0,.22)}
+    .go[data-six="focus"]{box-shadow:0 0 0 3px rgba(37,99,235,.35)}
+    .go[data-six="disabled"]{background:#cbd5e1;color:#f8fafc;cursor:not-allowed;box-shadow:none}
+    .go[data-six="loading"]{position:relative;color:transparent!important;cursor:progress}
+    .go[data-six="loading"]::after{content:"";position:absolute;width:16px;height:16px;
+      left:50%;top:50%;margin:-8px 0 0 -8px;border:2px solid rgba(255,255,255,.5);
+      border-top-color:#fff;border-radius:50%;animation:six-spin .7s linear infinite}
+    /* 键盘按键 .kbtn */
+    .kbtn[data-six="hover"]{border-color:var(--accent);color:var(--accent);background:#eff6ff}
+    .kbtn[data-six="press"]{transform:translateY(1px);background:#dbeafe;border-color:var(--accent);color:var(--accent);box-shadow:inset 0 2px 4px rgba(37,99,235,.18)}
+    .kbtn[data-six="focus"]{box-shadow:0 0 0 3px rgba(37,99,235,.35)}
+    .kbtn[data-six="disabled"]{background:#f1f5f9;color:#cbd5e1;border-color:#e4e9f0;cursor:not-allowed}
+    .kbtn[data-six="loading"]{position:relative;color:transparent!important;cursor:progress}
+    .kbtn[data-six="loading"]::after{content:"";position:absolute;width:12px;height:12px;
+      left:50%;top:50%;margin:-6px 0 0 -6px;border:2px solid rgba(37,99,235,.35);
+      border-top-color:var(--accent);border-radius:50%;animation:six-spin .7s linear infinite}
+    /* 运算/功能等彩色按键：加载/禁用态保持底色语义，仅禁用时降饱和 */
+    .kbtn.op[data-six="press"],.kbtn.fn[data-six="press"],.kbtn.const[data-six="press"],.kbtn.ctrl[data-six="press"]{transform:translateY(1px);box-shadow:inset 0 2px 4px rgba(0,0,0,.12)}
+    .kbtn.op[data-six="disabled"],.kbtn.fn[data-six="disabled"],.kbtn.const[data-six="disabled"],.kbtn.ctrl[data-six="disabled"]{opacity:.5;cursor:not-allowed;filter:grayscale(.4)}
+    @keyframes six-spin{to{transform:rotate(360deg)}}
+    </style>
+    <script id="six-state-script">
+    (function(){
+      // 六态交互：事件委托，覆盖静态与动态创建的全部 .go / .kbtn
+      // 形态沿用表达式计算原生样式；仅用 data-six 表达状态，不改动按键功能逻辑。
+      var SEL = '.go, .kbtn';
+      function isBtn(el){ return el && el.matches && el.matches(SEL); }
+      function state(el){ return el.getAttribute('data-six') || ''; }
+      function setState(el, s){ if (state(el) !== s) el.setAttribute('data-six', s); }
+      function unavailable(el){ return el.disabled || el.getAttribute('aria-disabled') === 'true'; }
+
+      // 悬停：指针进入
+      document.addEventListener('pointerover', function(e){
+        var el = e.target.closest ? e.target.closest(SEL) : null;
+        if (!isBtn(el) || unavailable(el)) return;
+        var s = state(el);
+        if (s === 'press' || s === 'loading' || s === 'disabled' || s === 'focus') return;
+        setState(el, 'hover');
+      }, true);
+      // 悬停结束
+      document.addEventListener('pointerout', function(e){
+        var el = e.target.closest ? e.target.closest(SEL) : null;
+        if (!isBtn(el)) return;
+        var s = state(el);
+        if (s !== 'hover' && s !== 'press') return;
+        // 若焦点在其上，回到 focus
+        setState(el, (document.activeElement === el && el.matches(':focus-visible')) ? 'focus' : '');
+      }, true);
+      // 按下
+      document.addEventListener('pointerdown', function(e){
+        var el = e.target.closest ? e.target.closest(SEL) : null;
+        if (!isBtn(el) || unavailable(el)) return;
+        if (state(el) === 'loading' || state(el) === 'disabled') return;
+        setState(el, 'press');
+      }, true);
+      // 松开：回到悬停/焦点
+      function release(e){
+        var el = e.target.closest ? e.target.closest(SEL) : null;
+        if (!isBtn(el)) return;
+        if (state(el) !== 'press') return;
+        setState(el, (document.activeElement === el && el.matches(':focus-visible')) ? 'focus' : 'hover');
+      }
+      document.addEventListener('pointerup', release, true);
+      document.addEventListener('pointercancel', release, true);
+      // 键盘聚焦（Tab）
+      document.addEventListener('focusin', function(e){
+        var el = e.target.closest ? e.target.closest(SEL) : null;
+        if (!isBtn(el) || unavailable(el)) return;
+        if (state(el) === 'loading' || state(el) === 'disabled') return;
+        try { if (el.matches(':focus-visible')) setState(el, 'focus'); } catch (_) { setState(el, 'focus'); }
+      }, true);
+      document.addEventListener('focusout', function(e){
+        var el = e.target.closest ? e.target.closest(SEL) : null;
+        if (!isBtn(el)) return;
+        if (state(el) === 'focus') setState(el, '');
+      }, true);
+      // 点击：短暂加载反馈（计算按钮 = 计算中），完成后恢复
+      document.addEventListener('click', function(e){
+        var el = e.target.closest ? e.target.closest(SEL) : null;
+        if (!isBtn(el) || unavailable(el)) return;
+        if (state(el) === 'disabled') return;
+        var isGo = el.classList && el.classList.contains('go');
+        var dur = isGo ? 520 : 240;
+        setState(el, 'loading');
+        setTimeout(function(){
+          if (state(el) === 'loading') {
+            setState(el, (document.activeElement === el && el.matches && el.matches(':focus-visible')) ? 'focus' : '');
+          }
+        }, dur);
+      }, true);
+
+      // 工具：外部可主动设置禁用态（如表达式为空时禁用计算按钮）
+      window.SixState = {
+        disable: function(el, on){ if (!el) return; el.setAttribute('aria-disabled', on ? 'true' : 'false'); if(on) setState(el,'disabled'); else setState(el,''); },
+        set: setState,
+        get: state
+      };
+    })();
+    </script>
+
+</body>
+</html>
