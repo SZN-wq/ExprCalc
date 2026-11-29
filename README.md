@@ -29,7 +29,7 @@
 |---|---|
 | ExprCalc_26.2.17.apk | `f05a0d4559dd32dfe8a420d6bcf157e09decbddd5a7ca01a2d23bc4970d632cf` |
 | 完整 Windows 安装包 | `2f25ee5c5697418d9bcad754b246db567590b1b19e6f33e6fa2b585c1ef2ee11` |
-| ExprCalc-Setup-Bootstrap.exe（在线安装器） | `9f1aa7843907715ad933141a42f0d709233cb393ec496a4c89bf3f2a69dfcbed` |
+| ExprCalc-Setup-Bootstrap.exe（在线安装器） | `db512583e6833424338f5b6fb1c4cf91800e13c303710ce387ed6218f9f6bdbc` |
 
 官方签名证书指纹（SHA-256）：`22c465b783ea65182d3d531206a3158826b8a4401e723de09891d44588d19292`
 

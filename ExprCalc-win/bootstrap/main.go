@@ -68,6 +68,12 @@ func main() {
 	base := resolveBase()
 	fmt.Println("[1/5] Download source:", base)
 
+	// 下载 context：进度窗口点叉时通过 setCancelFunc 注入的 cancel 会中断它，
+	// 让进行中的 io.Copy 立即返回，整个下载链路随之停止。
+	downloadCtx, cancelDownload := context.WithCancel(context.Background())
+	defer cancelDownload()
+	setCancelFunc(cancelDownload)
+
 	client := newHTTPClient()
 
 	// fetch manifest（主源失败则自动回退到备用源）
@@ -113,7 +119,10 @@ func main() {
 	for i, p := range mf.Parts {
 		partPath := filepath.Join(tmpDir, p.Name+".part")
 		detail := fmt.Sprintf("正在下载分片 %d/%d：%s", i+1, len(mf.Parts), p.Name)
-		if err := downloadPart(client, strings.TrimRight(base, "/")+"/"+p.Name, partPath, p.Size, activeProgress, assembled, mf.TotalSize, detail); err != nil {
+		if err := downloadPart(downloadCtx, client, strings.TrimRight(base, "/")+"/"+p.Name, partPath, p.Size, activeProgress, assembled, mf.TotalSize, detail); err != nil {
+			if err == errCanceled {
+				canceledExit(tmpDir) // 用户点叉：安静退出，不弹错误框
+			}
 			fail(fmt.Sprintf("下载 %s 失败（已重试 %d 次）\n请检查网络后重新运行安装器", p.Name, maxRetries), err)
 		}
 		gotSum, gotSize, err := hashAndSize(partPath)
@@ -243,9 +252,12 @@ func getWithTimeout(c *http.Client, url string, timeout time.Duration, dst io.Wr
 // downloadPart 带重试 + 断点续传地下载一个文件到 path。
 // 每次重试从已下载字节处用 Range 继续，慢网超时不会前功尽弃。
 // prog/base/total/detail 用于在下载过程中实时上报整体进度（可为 nil）。
-func downloadPart(c *http.Client, url, path string, expectSize int64, prog progressUI, base, total int64, detail string) error {
+func downloadPart(ctx context.Context, c *http.Client, url, path string, expectSize int64, prog progressUI, base, total int64, detail string) error {
 	var lastErr error
 	for attempt := 1; attempt <= maxRetries; attempt++ {
+		if err := ctx.Err(); err != nil {
+			return errCanceled
+		}
 		var have int64
 		if st, err := os.Stat(path); err == nil {
 			if st.Size() <= expectSize {
@@ -255,14 +267,22 @@ func downloadPart(c *http.Client, url, path string, expectSize int64, prog progr
 				os.Remove(path)
 			}
 		}
-		err := getRangeWithTimeout(c, url, partTimeout, path, have, prog, base, total, detail)
+		err := getRangeWithTimeout(ctx, c, url, partTimeout, path, have, prog, base, total, detail)
 		if err == nil {
 			return nil
+		}
+		if isCanceled() || ctx.Err() != nil {
+			return errCanceled
 		}
 		lastErr = err
 		fmt.Printf("      attempt %d/%d failed at %d/%d bytes: %v\n", attempt, maxRetries, have, expectSize, err)
 		if attempt < maxRetries {
-			time.Sleep(time.Duration(attempt) * 2 * time.Second)
+			// 重试退避也要能被取消打断，避免点叉后仍干等 2/4 秒。
+			select {
+			case <-time.After(time.Duration(attempt) * 2 * time.Second):
+			case <-ctx.Done():
+				return errCanceled
+			}
 		}
 	}
 	return lastErr
@@ -270,8 +290,8 @@ func downloadPart(c *http.Client, url, path string, expectSize int64, prog progr
 
 // getRangeWithTimeout 从 offset 处续传到 path；offset>0 时带 Range 头并追加写入。
 // 下载过程中把字节流写入 progressWriter，实时驱动进度条。
-func getRangeWithTimeout(c *http.Client, url string, timeout time.Duration, path string, offset int64, prog progressUI, base, total int64, detail string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+func getRangeWithTimeout(parent context.Context, c *http.Client, url string, timeout time.Duration, path string, offset int64, prog progressUI, base, total int64, detail string) error {
+	ctx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
@@ -341,6 +361,18 @@ func hashAndSize(path string) (sum string, size int64, err error) {
 		return "", 0, err
 	}
 	return hex.EncodeToString(h.Sum(nil)), size, nil
+}
+
+// canceledExit 用户主动取消下载时的干净退出：关闭进度窗口、删除临时文件，
+// 不弹错误框。os.Exit 不会运行 defer，因此这里显式清理。
+func canceledExit(tmpDir string) {
+	if activeProgress != nil {
+		activeProgress.Close()
+		activeProgress = nil
+	}
+	os.RemoveAll(tmpDir)
+	fmt.Println("      Download canceled by user.")
+	os.Exit(0)
 }
 
 func fail(msg string, err error) {

@@ -130,7 +130,10 @@ func progressWndProc(hwnd, umsg, wparam, lparam uintptr) uintptr {
 		procPostQuitMessage.Call(0)
 		return 0
 	case wmClose:
-		// 忽略用户点关闭，避免下载中途被关掉导致状态不明。
+		// 用户点叉：通知下载线程取消并中断 HTTP 请求，然后真正销毁窗口。
+		// requestCancel 是并发安全的（atomic + context.CancelFunc），可从消息线程调用。
+		requestCancel()
+		procDestroyWindow.Call(hwnd)
 		return 0
 	case wmApp:
 		procDestroyWindow.Call(hwnd)
@@ -213,6 +216,10 @@ func (p *winProgress) eventLoop(title string) {
 }
 
 func (p *winProgress) Update(done, total int64, detail string) {
+	// 取消后窗口可能已被销毁，不再向失效句柄发消息。
+	if isCanceled() {
+		return
+	}
 	pct := 0
 	if total > 0 {
 		pct = int(done * 100 / total)
