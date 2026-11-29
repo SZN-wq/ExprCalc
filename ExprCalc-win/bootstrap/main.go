@@ -37,7 +37,7 @@ const (
 	partTimeout     = 20 * time.Minute // 单个文件的传输上限
 	manifestTimeout = 2 * time.Minute  // manifest 很小，超时短一些
 	maxRetries      = 3
-	maxParallel     = 6 // 分片并行下载上限（实测 4 路并发提速近 4 倍）
+	maxParallel     = 16 // 分片并行下载上限（16 片并发，慢链路聚合带宽更优）
 )
 
 type Part struct {
