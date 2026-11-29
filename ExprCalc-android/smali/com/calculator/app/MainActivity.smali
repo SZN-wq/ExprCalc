@@ -115,7 +115,7 @@
     sput-object v0, Lcom/calculator/app/MainActivity;->CERT_KEY:[I
 
     .line 68
-    const-string v0, "ExprCalc/releases/download/v26.2.16/"
+    const-string v0, "ExprCalc/releases/download/v26.2.17/"
 
     const-string v1, "verify.json?sharecode="
 
@@ -1570,7 +1570,7 @@
 
     move-result-object v2
 
-    const-string v3, "ExprCalc_26.2.16.apk"
+    const-string v3, "ExprCalc_26.2.17.apk"
 
     invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
