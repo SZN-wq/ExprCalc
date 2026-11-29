@@ -44,7 +44,7 @@
 
 .field private static final TIMEOUT:I = 0x2ee0
 
-.field private static final URL_A:Ljava/lang/String; = "https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.16/"
+.field private static final URL_A:Ljava/lang/String; = "https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.17/"
 
 .field private static final URL_B:Ljava/lang/String; = "e4615a7896"
 
@@ -130,7 +130,7 @@
 
     invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
 
-    const-string v2, "https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.16/verify.json?sharecode="
+    const-string v2, "https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.17/verify.json?sharecode="
 
     invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
