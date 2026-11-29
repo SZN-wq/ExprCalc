@@ -32,7 +32,6 @@ func setCancelFunc(fn context.CancelFunc) {
 	cancelMu.Lock()
 	cancelFn = fn
 	cancelMu.Unlock()
-	// 极小概率：窗口在注入前已请求取消，这里补一次 cancel。
 	if userCanceled.Load() && fn != nil {
 		fn()
 	}
@@ -53,22 +52,52 @@ func requestCancel() {
 
 func isCanceled() bool { return userCanceled.Load() }
 
-// progressWriter 包装 io.Writer：每写入一批字节就按 base 偏移上报整体进度。
-// base 是本分片之前已完成的字节数，用于把分片内进度换算成整体进度。
-type progressWriter struct {
-	w      io.Writer
-	prog   progressUI
-	base   int64 // 本分片开始前的整体完成字节
-	total  int64 // 整体总字节
+// progressState 是并发安全的进度聚合器。
+// 分片并行下载时，每个分片占用一个独立进度槽；重试时覆写该槽而非累加，
+// 避免重复计数。整体进度 = 所有槽之和。
+type progressState struct {
+	ui     progressUI
+	total  int64
+	parts  []int64 // 每个分片当前已完成字节，索引对应分片序号
 	detail string
-	done   int64 // 本分片已写入字节（含断点续传的起始 offset）
+	mu     sync.Mutex // 串行化 UI 更新，避免多线程同时 SendMessage
+}
+
+func newProgressState(ui progressUI, total int64, partCount int, detail string) *progressState {
+	return &progressState{ui: ui, total: total, parts: make([]int64, partCount), detail: detail}
+}
+
+// setPart 覆写第 idx 个分片的已完成字节数（含断点续传的起始偏移），并刷新整体进度。
+func (s *progressState) setPart(idx int, bytes int64) {
+	if s == nil || s.ui == nil {
+		return
+	}
+	s.mu.Lock()
+	s.parts[idx] = bytes
+	var sum int64
+	for _, v := range s.parts {
+		sum += v
+	}
+	s.ui.Update(sum, s.total, s.detail)
+	s.mu.Unlock()
+}
+
+// progressWriter 包装 io.Writer：写入时更新所属分片的进度槽。
+type progressWriter struct {
+	w    io.Writer
+	ps   *progressState
+	idx  int   // 分片序号
+	base int64 // 分片起始已完成字节（断点续传偏移）
+	done int64 // 本分片本次下载已写入字节
 }
 
 func (pw *progressWriter) Write(p []byte) (int, error) {
 	n, err := pw.w.Write(p)
 	if n > 0 {
 		pw.done += int64(n)
-		pw.prog.Update(pw.base+pw.done, pw.total, pw.detail)
+		if pw.ps != nil {
+			pw.ps.setPart(pw.idx, pw.base+pw.done)
+		}
 	}
 	return n, err
 }

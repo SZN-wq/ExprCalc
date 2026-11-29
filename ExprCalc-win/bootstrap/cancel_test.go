@@ -33,9 +33,10 @@ func TestCancelInterruptsDownload(t *testing.T) {
 	setCancelFunc(cancel)
 
 	path := filepath.Join(t.TempDir(), "part.bin")
+	prog := newProgressState(&consoleProgress{}, 104857600, 1, "test")
 	done := make(chan error, 1)
 	go func() {
-		done <- downloadPart(ctx, srv.Client(), srv.URL, path, 104857600, &consoleProgress{}, 0, 104857600, "test")
+		done <- downloadPart(ctx, srv.Client(), srv.URL, path, 104857600, prog, 0)
 	}()
 
 	// 等下载开始后再模拟点叉。
