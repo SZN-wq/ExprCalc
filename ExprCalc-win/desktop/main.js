@@ -17,7 +17,7 @@ const FP_KEY = [0x1B,0x7E,0x33,0xA6];
 const SHARE_ENC = [0x7F,0x3C,0x66,0x7D,0x72,0x23,0x07,0x61,0x70,0x58];
 const SHARE_KEY = [0x3C,0x6B,0x51,0x2E];
 // 校验端点（分段拼接）
-const URL_SEG = ['https://github.com/SZN-wq/calculator/releases/download/v26.2.16/verify.json?sharecode='];
+const URL_SEG = ['https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.16/verify.json?sharecode='];
 
 function deobf(enc, key) {
   return Buffer.from(enc.map((b, i) => b ^ key[i % key.length]));

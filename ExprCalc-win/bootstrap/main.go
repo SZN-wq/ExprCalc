@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const defaultBase = "https://github.com/SZN-wq/calculator/releases/download/v26.2.16/"
+const defaultBase = "https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.16/"
 const manifestName = "manifest.json"
 const configName = "server.txt"
 

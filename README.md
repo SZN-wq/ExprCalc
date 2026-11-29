@@ -10,7 +10,7 @@
 | 安卓版 | 下载 APK 安装包 | 安装后可离线使用 |
 | Windows 版 | 下载在线安装器（约 5MB） | 双击后自动联网获取完整包并安装 |
 
-安装包与校验账本统一在本仓库的 [Releases](https://github.com/SZN-wq/calculator/releases) 发布。
+安装包与校验账本统一在本仓库的 [Releases](https://github.com/SZN-wq/ExprCalc/releases) 发布。
 
 ## 当前版本
 
