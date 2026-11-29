@@ -28,12 +28,12 @@
 | 文件 | SHA-256 |
 |---|---|
 | ExprCalc_26.2.16.apk | `3d31e030fe312c4b98eaa4c93c8a586c16fd50e61167d974690ae1b358e1d4a9` |
-| 完整 Windows 安装包（分片拼接后） | `f6425ee0563b480df091e7eb3aab4b9de5bdbd9ab4792256abcc1eeff224539e` |
+| 完整 Windows 安装包 | `f6425ee0563b480df091e7eb3aab4b9de5bdbd9ab4792256abcc1eeff224539e` |
 | ExprCalc-Setup-Bootstrap.exe（在线安装器） | `15398a458a75262f95781de466828ae293622b0d2690db230ae2ebea578b5022` |
 
 官方签名证书指纹（SHA-256）：`22c465b783ea65182d3d531206a3158826b8a4401e723de09891d44588d19292`
 
-各分片与账本的逐项哈希见 Releases 中的 `manifest.json` 与 `verify.json`。
+安装器下载清单与账本的逐项哈希见 Releases 中的 `manifest.json` 与 `verify.json`。
 
 ## 源码结构
 
