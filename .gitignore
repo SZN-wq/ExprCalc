@@ -36,6 +36,17 @@ check_versions.py
 *.dat
 *.zip
 
+# ===== 无关扩展与演示页（Scratch/TurboWarp） =====
+File_Saver.js
+File_Type.js
+Local_Storage.js
+Variable_Creator.js
+showModal.js
+demo.html
+demo_Calculator.html
+migrate_sb3.js
+button-states.html
+
 # ===== 内部 / 运行时数据 =====
 .codebuddy/
 .cloudstudio
