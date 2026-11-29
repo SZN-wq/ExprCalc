@@ -29,10 +29,10 @@ func showMessageBox(text, title string, flags uint32) {
 	)
 }
 
-// userNotice: 下载过程静默进行（黑窗口已隐藏），仅在出错时用弹窗反馈。
-// 下载完成后会自动弹出 NSIS 图形安装向导，用户可在向导中选择安装目录。
+// userNotice: 黑窗口已隐藏，下载前用信息弹窗告知用户正在联网下载、需要等待，
+// 避免用户以为程序无响应。确认后开始下载，完成后自动弹出图形安装向导。
 func userNotice(msg string) {
-	// 静默：不打断用户
+	showMessageBox(msg, "表达式计算 · 安装程序", mbOK|mbIconInfo)
 }
 
 func userError(msg string) {
