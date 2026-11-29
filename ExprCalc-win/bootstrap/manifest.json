@@ -1,0 +1,16 @@
+{
+  "schema": "CALCBOOT1",
+  "version": "26.2.16",
+  "product": "ExprCalc Windows Installer",
+  "fileName": "ExprCalc_26.2.16.exe",
+  "totalSize": 76917964,
+  "sha256": "f6425ee0563b480df091e7eb3aab4b9de5bdbd9ab4792256abcc1eeff224539e",
+  "partCount": 1,
+  "parts": [
+    {
+      "name": "ExprCalc_26.2.16.exe",
+      "size": 76917964,
+      "sha256": "f6425ee0563b480df091e7eb3aab4b9de5bdbd9ab4792256abcc1eeff224539e"
+    }
+  ]
+}
