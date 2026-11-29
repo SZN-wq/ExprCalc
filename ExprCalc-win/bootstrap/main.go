@@ -44,6 +44,9 @@ func main() {
 	fmt.Println("============================================")
 	fmt.Println()
 
+	// 黑窗口已隐藏，用弹窗告知用户正在下载（图形安装向导随后会自动弹出）。
+	userNotice("正在联网下载「表达式计算」安装程序，请稍候。\n下载完成后会自动打开安装向导，届时可以选择安装目录。")
+
 	base := resolveBase()
 	fmt.Println("[1/5] Download source:", base)
 
@@ -100,15 +103,15 @@ func main() {
 	}
 	fmt.Println("      Ready:", out)
 
-	// launch setup
-	fmt.Println("[5/5] Launching setup (silent install)...")
+	// launch setup —— 不再使用 /S 静默安装，改为弹出 NSIS 图形安装向导，
+	// 用户可在向导中自行选择安装目录。
+	fmt.Println("[5/5] Launching setup wizard (interactive)...")
 	if runtime.GOOS == "windows" {
-		cmd := exec.Command(out, "/S")
+		cmd := exec.Command(out)
 		if err := cmd.Start(); err != nil {
 			fail("cannot launch setup", err)
 		}
-		fmt.Println("      Setup started. This window will close in 3 seconds.")
-		time.Sleep(3 * time.Second)
+		fmt.Println("      Setup wizard started.")
 	} else {
 		fmt.Println("      [test mode] setup launch skipped (not Windows)")
 		fmt.Println("      Assembled file kept at:", out)
@@ -178,13 +181,12 @@ func sha256Hex(b []byte) string {
 }
 
 func fail(msg string, err error) {
-	fmt.Println("ERROR:", msg)
+	detail := msg
 	if err != nil {
-		fmt.Println("       ", err)
+		detail += "\n" + err.Error()
 	}
-	fmt.Println("Press Enter to exit...")
-	if runtime.GOOS == "windows" {
-		fmt.Scanln()
-	}
+	fmt.Println("ERROR:", detail)
+	// 黑窗口已隐藏：Windows 下用弹窗显示错误，非 Windows 测试模式仍输出到控制台。
+	userError(detail)
 	os.Exit(1)
 }
