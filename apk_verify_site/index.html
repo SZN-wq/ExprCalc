@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>安装包签名在线校验 · 计算器 App</title>
+<title>安装包签名在线校验 · 表达式计算 App</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   :root{
@@ -132,7 +132,7 @@
         <stop stop-color="#4f46e5"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>
     </svg>
     <h1>安装包签名在线校验</h1>
-    <p>计算器 App · 安装前核对官方正版指纹，防止改装包</p>
+    <p>表达式计算 App · 安装前核对官方正版指纹，防止改装包</p>
   </header>
 
   <!-- 官方指纹 -->
@@ -152,7 +152,7 @@
     <p class="lead">App 内的任何“已验证”提示、内置指纹、联网开关，<b>改包者都能改</b>——包括把校验模块改成“永远走离线”、把期望指纹换成他自己的签名。所以 App 内自检只能当作参考，<b>不能作为最终依据</b>。唯一的信任根是：你通过可信渠道打开的本页面 + 你要安装的 APK 文件本体。</p>
     <div class="chain">
       <div class="step"><div class="k">① 独立打开本页</div><div class="v">从开发者公布的网址、公众号或收藏书签打开本页（走 HTTPS），不要只点 App 里弹出的链接。</div></div>
-      <div class="step"><div class="k">② 拿到安装包本体</div><div class="v">把待装的 <span class="mono">Calculator_26.2.15.apk</span> 文件拖进下方上传区，或复制它的签名指纹。</div></div>
+      <div class="step"><div class="k">② 拿到安装包本体</div><div class="v">把待装的 <span class="mono">ExprCalc_26.2.16.apk</span> 文件拖进下方上传区，或复制它的签名指纹。</div></div>
       <div class="step"><div class="k">③ 在本页核对</div><div class="v">本页直接解析 APK 签名证书 / 比对你粘贴的指纹，与官方基准逐位比对得出结论。</div></div>
     </div>
     <div class="warnline">⚠️ <b>关键认知：</b>校验结论产生在“本浏览器页面”，而不是那个 App 里。改包者再怎么改 App 的校验模块，也改不到你独立打开的这个页面。这就是为什么带外核对无法被“改成永远离线”绕过。</div>
@@ -172,7 +172,7 @@
     <h2><span class="n">2</span>选择安装包自动校验</h2>
     <div id="drop">
       <div class="ic">📦</div>
-      <div class="t">把 Calculator_26.2.15.apk 拖到这里，或点击选择</div>
+      <div class="t">把 ExprCalc_26.2.16.apk 拖到这里，或点击选择</div>
       <div class="s">支持 v2 / v3 签名方案（本应用使用 v2 + v3）</div>
     </div>
     <input type="file" id="file" accept=".apk">
@@ -200,7 +200,7 @@
       <summary>用电脑 apksigner 校验（最权威）</summary>
       <ol>
         <li>安装 Android SDK Build-Tools，找到 <code>apksigner</code></li>
-        <li>运行：<code>apksigner verify --print-certs Calculator_26.2.15.apk</code></li>
+        <li>运行：<code>apksigner verify --print-certs ExprCalc_26.2.16.apk</code></li>
         <li>查看输出的 <code>Signer #1 certificate SHA-256 digest</code></li>
         <li>与上方官方指纹比对，完全一致即为正版</li>
       </ol>
@@ -239,7 +239,7 @@
     <div class="savebar"><button class="btn btn-solid" id="downloadPage">⬇ 保存离线版到本机</button></div>
   </div>
 
-  <div class="foot">计算器 App · 离线计算，签名可在线核验</div>
+  <div class="foot">表达式计算 App · 离线计算，签名可在线核验</div>
 </div>
 
 <script>

@@ -1,5 +1,5 @@
 'use strict';
-// Calculator 桌面版主进程：启动签名校验 + 自动更新（与 APK 同一信任根）
+// 表达式计算 桌面版主进程：启动签名校验 + 自动更新（与 APK 同一信任根）
 const { app, BrowserWindow, dialog, shell, ipcMain, session } = require('electron');
 const crypto = require('crypto');
 const https = require('https');
@@ -28,8 +28,8 @@ const SHARE = deobf(SHARE_ENC, SHARE_KEY).toString('ascii');
 const VERIFY_URL = URL_SEG.join('') + SHARE;
 
 // 当前 exe 版本（与 verify.json 的 exeVersionCode 比较）
-const APP_VERSION = app.getVersion();               // 26.2.15
-const APP_VERSION_CODE = 260215;
+const APP_VERSION = app.getVersion();               // 26.2.16
+const APP_VERSION_CODE = 260216;
 
 let mainWindow = null;
 
@@ -181,7 +181,7 @@ const RES_STATE_FILE = 'calc_res_state.json';   // 用户数据目录下的本�
 const RES_SUBDIR = 'resupdate';                  // 应用数据目录下资源覆盖目录
 // 增量资源清单：文件码 → 文件名（与签名清单 files 映射、APK ResLoader 三方一致）
 const RES_FILE_ORDER = ['i', 'r', 'c', 'k'];
-const RES_FILE_NAMES = { i: 'index.html', r: 'renderer.js', c: 'Calculator.js', k: 'icon.png' };
+const RES_FILE_NAMES = { i: 'index.html', r: 'renderer.js', c: 'ExprCalc.js', k: 'icon.png' };
 
 function resStatePath() { return path.join(app.getPath('userData'), RES_STATE_FILE); }
 function resDir() { return path.join(app.getPath('userData'), RES_SUBDIR); }
@@ -251,15 +251,15 @@ function verifyBaseUrl() {
 }
 function deriveResUrl() {
   const b = verifyBaseUrl();
-  return b.base + 'CalculatorRes.dat' + b.query;
+  return b.base + 'ExprCalcRes.dat' + b.query;
 }
 function deriveManifestUrl() {
   const b = verifyBaseUrl();
-  return b.base + 'CalculatorResManifest.json' + b.query;
+  return b.base + 'ExprCalcResManifest.json' + b.query;
 }
 function derivePackUrl(ver) {
   const b = verifyBaseUrl();
-  return b.base + 'CalculatorRes_' + ver + '.dat' + b.query;
+  return b.base + 'ExprCalcRes_' + ver + '.dat' + b.query;
 }
 
 // 增量清单 canonical：RESMANIFEST1\n + 每行 p|v|h|s|g|f\n（与 gen_res_release.py / APK 一致）
@@ -468,7 +468,7 @@ function deriveDownloadUrl(kind) {
   const slash = beforeQuery.lastIndexOf('/');
   const base = beforeQuery.substring(0, slash + 1);          // https://host/<path>/
   const query = VERIFY_URL.substring(q);                     // ?sharecode=...
-  const name = kind === 'exe' ? 'Calculator_26.2.15.exe' : 'Calculator_26.2.15.apk';
+  const name = kind === 'exe' ? 'ExprCalc_26.2.16.exe' : 'ExprCalc_26.2.16.apk';
   return base + name + query;
 }
 

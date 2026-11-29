@@ -1,12 +1,12 @@
 {
   "name": "calculator-desktop",
-  "version": "26.2.15",
-  "description": "Calculator 计算台 - Windows 桌面版",
+  "version": "26.2.16",
+  "description": "表达式计算 - Windows 桌面版",
   "main": "main.js",
-  "author": "Calculator",
+  "author": "表达式计算",
   "build": {
     "appId": "com.calculator.desktop",
-    "productName": "Calculator",
+    "productName": "表达式计算",
     "directories": {
       "output": "dist"
     },
@@ -31,7 +31,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Calculator 计算台",
+      "shortcutName": "表达式计算",
       "deleteAppDataOnUninstall": false,
       "installerLanguages": [
         "zh_CN",

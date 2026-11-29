@@ -1,4 +1,4 @@
-// Calculator Bootstrap Installer
+// ExprCalc Bootstrap Installer
 // Small Windows stub that downloads split parts of the full NSIS installer
 // from the deploy host, verifies SHA-256, reassembles, and launches setup.
 package main
@@ -40,7 +40,7 @@ type Manifest struct {
 
 func main() {
 	fmt.Println("============================================")
-	fmt.Println("  Calculator Setup - Bootstrap Installer")
+	fmt.Println("  ExprCalc Setup - Bootstrap Installer")
 	fmt.Println("============================================")
 	fmt.Println()
 
@@ -120,9 +120,9 @@ func main() {
 
 func (m *Manifest) Product() string {
 	if s := m.Schema; s != "" {
-		return "Calculator"
+		return "表达式计算"
 	}
-	return "Calculator"
+	return "表达式计算"
 }
 
 func resolveBase() string {

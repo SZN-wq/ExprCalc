@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""三端计算器 - 资源增量包发布工具。
+"""三端表达式计算 - 资源增量包发布工具。
 
 设计要点（务必遵守，否则老客户端会坏）：
-  * CalculatorRes.dat 永远是「四文件全量兼容包」，verify.json 的 res* 永远指向它。
+  * ExprCalcRes.dat 永远是「四文件全量兼容包」，verify.json 的 res* 永远指向它。
     老客户端不读清单、走全量替换模型，下载它即可拿到完整四件套。
-  * CalculatorResManifest.json 是独立 RSA 签名的清单，新客户端读它做增量补齐；
+  * ExprCalcResManifest.json 是独立 RSA 签名的清单，新客户端读它做增量补齐；
     老客户端完全忽略此文件 → 无需改 RESHIST1、不撑大 verify.json。
-  * CalculatorRes_<ver>.dat 是「该版本实际改动的增量包」，f 字段标明含哪些文件。
+  * ExprCalcRes_<ver>.dat 是「该版本实际改动的增量包」，f 字段标明含哪些文件。
 
 模式：
-  baseline <ver>              —— 用站点现有 CalculatorRes.dat 作为 <ver> 全量基线包
+  baseline <ver>              —— 用站点现有 ExprCalcRes.dat 作为 <ver> 全量基线包
   inc      <ver> <codes...>   —— 发布增量包，codes 取 i/r/c/k
 
-  codes: i=index.html  r=renderer.js  c=Calculator.js  k=icon.png
+  codes: i=index.html  r=renderer.js  c=ExprCalc.js  k=icon.png
 """
 import sys, os, io, json, hashlib, base64, zipfile, tempfile, shutil
 from cryptography.hazmat.primitives import serialization, hashes
@@ -22,10 +22,10 @@ from cryptography.hazmat.primitives.asymmetric import padding
 SITE = '/workspace/apk_verify_site'
 SRC = '/tmp/resnew'
 KEY_PATH = '/tmp/sign_key_plain.pk8'
-# 26.2.6: 资源包收缩为仅计算内核 Calculator.js。
+# 26.2.6: 资源包收缩为仅计算内核 ExprCalc.js。
 # index.html / renderer.js / icon.png 只随 APK 发布，不再进资源包通道。
-# 老客户端走 check() 全量兜底，只覆盖 Calculator.js，不影响其计算。
-FILE_MAP = {'c': 'Calculator.js'}
+# 老客户端走 check() 全量兜底，只覆盖 ExprCalc.js，不影响其计算。
+FILE_MAP = {'c': 'ExprCalc.js'}
 FILE_ORDER = ['c']
 
 key = serialization.load_der_private_key(open(KEY_PATH, 'rb').read(), password=None)
@@ -57,7 +57,7 @@ def ledger_pack(vj, ver):
 
 
 def load_manifest():
-    p = os.path.join(SITE, 'CalculatorResManifest.json')
+    p = os.path.join(SITE, 'ExprCalcResManifest.json')
     if not os.path.exists(p):
         return None
     return json.load(open(p, encoding='utf-8'))
@@ -76,7 +76,7 @@ def sign_manifest(man):
 
 
 def write_manifest(man):
-    json.dump(man, open(os.path.join(SITE, 'CalculatorResManifest.json'), 'w', encoding='utf-8'),
+    json.dump(man, open(os.path.join(SITE, 'ExprCalcResManifest.json'), 'w', encoding='utf-8'),
               ensure_ascii=False, indent=2)
 
 
@@ -90,17 +90,17 @@ def zip_bytes(entries):
 
 def baseline(ver):
     vj = load_vj()
-    data = open(os.path.join(SITE, 'CalculatorRes.dat'), 'rb').read()
+    data = open(os.path.join(SITE, 'ExprCalcRes.dat'), 'rb').read()
     h, s = sha(data), len(data)
     lp = ledger_pack(vj, ver)
     g = lp['g'] if lp else rsa_b64(data)
     if lp is not None and (lp['h'] != h or lp['s'] != s):
-        raise SystemExit('CalculatorRes.dat 与账本记录不符，拒绝生成基线')
+        raise SystemExit('ExprCalcRes.dat 与账本记录不符，拒绝生成基线')
     pack = {'v': ver, 'h': h, 's': s, 'g': g, 'f': ''.join(FILE_ORDER)}
     man = {'schema': 'RESMANIFEST1', 'rv': ver, 'files': FILE_MAP, 'packs': [pack]}
     sign_manifest(man)
     write_manifest(man)
-    with open(os.path.join(SITE, 'CalculatorRes_%s.dat' % ver), 'wb') as fp:
+    with open(os.path.join(SITE, 'ExprCalcRes_%s.dat' % ver), 'wb') as fp:
         fp.write(data)
     print('BASELINE', ver, h, s, 'f=' + pack['f'])
     print('  manifest.sig =', man['sig'][:32])
@@ -123,7 +123,7 @@ def inc(ver, codes):
     # 2) 全量兼容包：把改动文件覆盖进当前全量快照
     tmp = tempfile.mkdtemp(prefix='resmerge_')
     try:
-        with zipfile.ZipFile(io.BytesIO(open(os.path.join(SITE, 'CalculatorRes.dat'), 'rb').read())) as z:
+        with zipfile.ZipFile(io.BytesIO(open(os.path.join(SITE, 'ExprCalcRes.dat'), 'rb').read())) as z:
             z.extractall(tmp)
         for c in codes:
             shutil.copy2(os.path.join(SRC, FILE_MAP[c]), os.path.join(tmp, FILE_MAP[c]))
@@ -133,11 +133,11 @@ def inc(ver, codes):
         shutil.rmtree(tmp, ignore_errors=True)
 
     # 3) 版本化增量包 + 刷新全量兼容包
-    with open(os.path.join(SITE, 'CalculatorRes_%s.dat' % ver), 'wb') as fp:
+    with open(os.path.join(SITE, 'ExprCalcRes_%s.dat' % ver), 'wb') as fp:
         fp.write(data_inc)
-    with open(os.path.join(SITE, 'CalculatorRes.dat'), 'wb') as fp:
+    with open(os.path.join(SITE, 'ExprCalcRes.dat'), 'wb') as fp:
         fp.write(data_all)
-    with open(os.path.join(SITE, 'CalculatorRes.zip'), 'wb') as fp:
+    with open(os.path.join(SITE, 'ExprCalcRes.zip'), 'wb') as fp:
         fp.write(data_all)
 
     # 4) 清单追加本次增量条目（26.2.6: files 收缩为仅 c，历史 packs 保留兼容老客户端）
