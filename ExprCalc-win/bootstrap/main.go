@@ -5,6 +5,7 @@
 package main
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"crypto/sha256"
@@ -47,14 +48,21 @@ type Part struct {
 }
 
 type Manifest struct {
-	Schema    string `json:"schema"`
-	Version   string `json:"version"`
-	FileName  string `json:"fileName"`
-	TotalSize int64  `json:"totalSize"`
-	SHA256    string `json:"sha256"`
-	PartCount int    `json:"partCount"`
-	Parts     []Part `json:"parts"`
+	Schema      string `json:"schema"`
+	Version     string `json:"version"`
+	Format      string `json:"format"`      // zip-split 表示分片拼成 zip 后再解压
+	FileName    string `json:"fileName"`    // 拼接产物的逻辑名（.zip）
+	InnerName   string `json:"innerName"`   // zip 内的可执行文件/安装包名
+	InnerSize   int64  `json:"innerSize"`   // 解压后文件大小
+	InnerSHA256 string `json:"innerSHA256"` // 解压后文件 SHA-256
+	TotalSize   int64  `json:"totalSize"`   // 拼接后 zip 总大小
+	SHA256      string `json:"sha256"`      // 拼接后 zip 的 SHA-256
+	PartCount   int    `json:"partCount"`
+	Parts       []Part `json:"parts"`
 }
+
+// isZipSplit 判断是否为「分卷压缩包」格式。
+func (m *Manifest) isZipSplit() bool { return m.Format == "zip-split" || m.InnerSHA256 != "" }
 
 func main() {
 	fmt.Println("============================================")
@@ -143,12 +151,12 @@ func main() {
 	}
 
 	// 串行合并 + 逐片校验 + 整体流式 SHA-256。
-	out := filepath.Join(tmpDir, mf.FileName)
-	fo, err := os.Create(out)
+	// 分卷压缩包格式：先拼成完整 zip（archivePath），再解压出内层 EXE（out）。
+	archivePath := filepath.Join(tmpDir, mf.FileName)
+	fo, err := os.Create(archivePath)
 	if err != nil {
-		fail("cannot create installer file", err)
+		fail("cannot create archive file", err)
 	}
-	defer fo.Close()
 
 	totalHash := sha256.New()
 	for i, p := range mf.Parts {
@@ -171,20 +179,17 @@ func main() {
 		pf.Close()
 		os.Remove(partPath)
 		if err != nil {
-			fail("cannot assemble installer", err)
+			fail("cannot assemble archive", err)
 		}
 		fmt.Printf("      part %d/%d  %s  OK\n", i+1, len(mf.Parts), p.Name)
 	}
 	if err := fo.Close(); err != nil {
-		fail("cannot finalize installer file", err)
-	}
-	if err := os.Chmod(out, 0755); err != nil {
-		fail("cannot set installer permissions", err)
+		fail("cannot finalize archive file", err)
 	}
 
-	// full checksum
+	// full checksum（拼接产物的 SHA）
 	fmt.Println("[3/5] Verifying full package...")
-	if info, err := os.Stat(out); err == nil && info.Size() != mf.TotalSize {
+	if info, err := os.Stat(archivePath); err == nil && info.Size() != mf.TotalSize {
 		fail("full size mismatch", fmt.Errorf("got %d, want %d", info.Size(), mf.TotalSize))
 	}
 	if sum := hex.EncodeToString(totalHash.Sum(nil)); sum != mf.SHA256 {
@@ -192,7 +197,36 @@ func main() {
 	}
 	fmt.Println("      SHA-256 OK")
 
-	fmt.Println("[4/5] Assembling installer...")
+	// out 是最终要启动的安装包（默认即拼接产物；分卷格式下改为解压出的内层文件）。
+	out := archivePath
+	if mf.isZipSplit() {
+		fmt.Println("[4/5] Extracting installer from archive...")
+		if activeProgress != nil {
+			activeProgress.Update(mf.TotalSize, mf.TotalSize, "正在解压安装程序…")
+		}
+		out = filepath.Join(tmpDir, mf.InnerName)
+		if err := extractOne(archivePath, mf.InnerName, out); err != nil {
+			fail("cannot extract installer from archive", err)
+		}
+		// 校验解压出的内层 EXE：大小 + SHA-256
+		if info, err := os.Stat(out); err == nil && info.Size() != mf.InnerSize {
+			fail("extracted file size mismatch", fmt.Errorf("got %d, want %d", info.Size(), mf.InnerSize))
+		}
+		sum, _, err := hashAndSize(out)
+		if err != nil {
+			fail("cannot inspect extracted file", err)
+		}
+		if sum != mf.InnerSHA256 {
+			fail("extracted file checksum mismatch", fmt.Errorf("got %s, want %s", sum, mf.InnerSHA256))
+		}
+		fmt.Println("      extracted SHA-256 OK")
+		os.Remove(archivePath) // 解压后 zip 不再需要
+	} else {
+		fmt.Println("[4/5] Assembling installer...")
+	}
+	if err := os.Chmod(out, 0755); err != nil {
+		fail("cannot set installer permissions", err)
+	}
 	fmt.Println("      Ready:", out)
 
 	// launch setup —— 不使用 /S 静默安装，启动 NSIS 图形安装向导，
@@ -211,6 +245,35 @@ func main() {
 	}
 	fmt.Println()
 	fmt.Println("Done.")
+}
+
+// extractOne 从 zip 中解压指定名字的条目到 destPath。
+// 只取匹配 name 的第一个文件条目，忽略目录条目，避免 ZipSlip（用固定 destPath 而非条目路径）。
+func extractOne(zipPath, name, destPath string) error {
+	zr, err := zip.OpenReader(zipPath)
+	if err != nil {
+		return err
+	}
+	defer zr.Close()
+	for _, f := range zr.File {
+		if f.FileInfo().IsDir() || f.Name != name {
+			continue
+		}
+		rc, err := f.Open()
+		if err != nil {
+			return err
+		}
+		dst, err := os.Create(destPath)
+		if err != nil {
+			rc.Close()
+			return err
+		}
+		_, err = io.Copy(dst, rc)
+		rc.Close()
+		dst.Close()
+		return err
+	}
+	return fmt.Errorf("entry %q not found in archive", name)
 }
 
 func (m *Manifest) Product() string {
