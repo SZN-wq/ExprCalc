@@ -184,7 +184,7 @@
 
     const-string v1, "Calculator.js"
 
-    const-string v2, "ce08fe015997ac5a8a983ca165509a8ddf0adf6281d4819a4a1b578fa6fccdda"
+    const-string v2, "718bbeefd3cb75ecd08ffa437e49f01e41613464e57ff7b7ee8bfc5b1d79d82a"
 
     filled-new-array {v1, v2}, [Ljava/lang/String;
 
@@ -196,7 +196,7 @@
 
     const-string v1, "index.html"
 
-    const-string v2, "9ee95264b42c2305503b27627c5494a75827929fe09a68c571ee792a817b5001"
+    const-string v2, "bf1d510e87db49b64545ab4ef082ecab0b6d5c97febb1ea0b38f8c615df41e19"
 
     filled-new-array {v1, v2}, [Ljava/lang/String;
 
@@ -208,7 +208,7 @@
 
     const-string v1, "renderer.js"
 
-    const-string v2, "e75639ab16a182ea0d477851eaa53007d4c1d18a2e6346a5c7a6c91578acb7b8"
+    const-string v2, "15a8323326a2b6ef77fd2c706d7337fefd4618cf088ed6092e2d64d83f07860e"
 
     filled-new-array {v1, v2}, [Ljava/lang/String;
 

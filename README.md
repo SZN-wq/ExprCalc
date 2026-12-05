@@ -14,22 +14,22 @@
 
 ## 当前版本
 
-**26.2.17**
+**26.2.20**
 
 ## 安装说明
 
 - **安卓**：首次安装需在系统设置中允许「安装未知来源应用」。安装过程中若弹出授权提示，请开启允许后返回，安装会自动继续。
 - **Windows**：下载在线安装器后双击运行，程序会自动联网下载并校验完整安装包，随后打开图形安装向导，可在向导中选择安装目录。
 
-## 校验值（v26.2.17）
+## 校验值（v26.2.20）
 
 下载后可用 SHA-256 核对文件是否完整、未被篡改：
 
 | 文件 | SHA-256 |
 |---|---|
-| ExprCalc_26.2.17.apk | `f05a0d4559dd32dfe8a420d6bcf157e09decbddd5a7ca01a2d23bc4970d632cf` |
-| 完整 Windows 安装包 | `2f25ee5c5697418d9bcad754b246db567590b1b19e6f33e6fa2b585c1ef2ee11` |
-| ExprCalc-Setup-Bootstrap.exe（在线安装器） | `8d6c299f643c69bb043ba06e86e91a2bbcd35a6f048eba4f6ae5327654671bd9` |
+| ExprCalc_26.2.20.apk | `cee0e5d916938ebd9351426789ebe718c8b7f89e79e9ecd7c4805b4d5ff2adbe` |
+| 完整 Windows 安装包 | `5f5239e5835cd6cd3514f09cb551ef21d8f9a55bd4ff38b80e20b424b3f4aaaa` |
+| ExprCalc-Setup-Bootstrap.exe（在线安装器） | `c4de67db587552939791e40f34a4491a45a3822dca37266f023fbee30b97880d` |
 
 官方签名证书指纹（SHA-256）：`22c465b783ea65182d3d531206a3158826b8a4401e723de09891d44588d19292`
 
