@@ -7,7 +7,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getAppInfo: () => ipcRenderer.invoke('get-app-info'),
   checkUpdate: (silentWhenLatest) => ipcRenderer.invoke('check-update', !!silentWhenLatest),
   getResInfo: () => ipcRenderer.invoke('get-res-info'),
-  checkResUpdate: () => ipcRenderer.invoke('check-res-update'),
+  checkResUpdate: (silentWhenLatest) => ipcRenderer.invoke('check-res-update', !!silentWhenLatest),
   openExternal: (url) => ipcRenderer.invoke('open-external', url),
   downloadUrl: (kind) => ipcRenderer.invoke('get-download-url', kind),
   exportLog: (fname, text) => ipcRenderer.invoke('export-log', fname, text),
