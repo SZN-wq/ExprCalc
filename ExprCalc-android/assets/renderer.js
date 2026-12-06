@@ -298,7 +298,7 @@
     } catch (e) {}
   }
 
-  // ===== 26.2.20 全操作审计：功能级交互统一写入日志 =====
+  // ===== 26.2.22 全操作审计：功能级交互统一写入日志 =====
   // 仅记录有业务含义的交互（按钮/页签/筛选/帮助/复制/回代/示例等）；
   // 不逐次记录小键盘单键与逐字输入。已有专用日志的动作按 id 去重，避免重复。
   (function installOpAudit() {
@@ -669,7 +669,9 @@
     ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
     ['+', '−', '×', '÷', '^', '(', ')', ',', '.', '='],
     ['x', 'y', 'z', 'k', 'π', 'e', '∞', '√(', '||', '?'],
-    ['sin', 'cos', 'tan', 'log']
+    ['sin', 'cos', 'tan', 'log', '⌈⌉', '⌊⌋'],
+    ['E(', 'SCR(', '<', '>', '≤', '≥', '≠'],
+    ['∧', '∨', '∪', '∩', ';', '%', '°']
   ];
   // 单个键 → 配置（标签 / 插入串 / 光标偏移 / 样式 / 动作）
   function calcKeyCfg(it) {
@@ -679,10 +681,16 @@
     if (it === '清空') return { label: '清空', act: 'clear', cls: 'ctrl' };
     if (it === '√(') return { label: '√(', ins: '√()', caret: -1, cls: 'fn' };
     if (it === '||') return { label: '||', ins: '||', caret: -1, cls: 'fn' };
+    // 期望 E(...) 与 SCRATCH 变量引用 SCR(...)：补右括号并把光标放进括号内。
+    if (it === 'E(' || it === 'SCR(')
+      return { label: it, ins: it + ')', caret: -1, cls: 'fn' };
     if (it === 'sin' || it === 'cos' || it === 'tan' || it === 'log')
       return { label: it, ins: it + '()', caret: -1, cls: 'fn' };
+    // 向上/向下取整：插入成对数学记号并把光标放到中间（与 √( ) 一致）
+    if (it === '⌈⌉') return { label: '⌈⌉', ins: '⌈⌉', caret: -1, cls: 'fn' };
+    if (it === '⌊⌋') return { label: '⌊⌋', ins: '⌊⌋', caret: -1, cls: 'fn' };
     if (it === 'π' || it === 'e' || it === '∞') return { label: it, ins: it, cls: 'const' };
-    if ('+−×÷^(),.='.indexOf(it) !== -1) return { label: it, ins: it, cls: 'op' };
+    if ('+−×÷^(),.=<>≤≥≠∧∨∪∩%°;'.indexOf(it) !== -1) return { label: it, ins: it, cls: 'op' };
     return { label: it, ins: it };
   }
   // ===== 输入法控制 =====
@@ -822,7 +830,7 @@
   var calcImeMode = false;
   var calcPadModal = document.getElementById('calcPadModal');
   var calcPadIme = document.getElementById('calcPadIme');
-  if (calcPadIme && !hasSoftKeyboard()) calcPadIme.hidden = true;   // 桌面无软键盘，隐藏「输入法」按钮
+  // 输入法按钮恒可见：是否用系统键盘交给用户决定，不再按 UA 隐藏（UA 伪装桌面会误伤有软键盘的设备）
   var calcPadClose = document.getElementById('calcPadClose');
   var calcPadSwitch = document.getElementById('calcPadSwitch');
   function openCalcPad() {
@@ -848,7 +856,8 @@
       vvNoteImeEnter();
       exprEl.removeAttribute('inputmode');   // 系统键盘模式：允许弹软键盘
       exprEl.removeAttribute('readonly');
-      closeCalcPad();
+      // 小键盘抽屉保持打开：系统软键盘是原生浮层，会直接盖在抽屉上；
+      // 收起软键盘后抽屉自然露出。与变量页 varSetImeMode 行为一致。
       try { exprEl.focus(); } catch (e) {}
       // 切系统键盘后把逻辑光标写回，避免聚焦过程把光标重置
       try { exprEl.setSelectionRange(caretPos, caretEnd); } catch (e) {}
@@ -1072,13 +1081,17 @@
     } else {
       // 算式键盘：CALC_ROWS 四行
       CALC_ROWS.forEach(function (row, ri) {
+        // 每行均分 20 个半格列：能整除则等宽，不能整除时前 remainder 个键各多占 1 格。
+        var span = Math.floor(20 / row.length);
+        var remainder = 20 - span * row.length;
+        var col = 1;
         row.forEach(function (it, ci) {
           var k = calcKeyCfg(it);
-          // 第四行函数键各占 5 格（2.5 键宽）均匀填满整行；其余每键 2 格
-          var span = (ri === 3) ? 5 : 2;
+          var cur = span + (ci < remainder ? 1 : 0);
           var b = calcMakeKey(grid, k);
-          b.style.gridColumn = (ci * span + 1) + ' / span ' + span;
+          b.style.gridColumn = col + ' / span ' + cur;
           b.style.gridRow = String(ri + 1);
+          col += cur;
         });
       });
       // 辅助行（键盘上方）：← → ⌫ 控制键排在最右（清空已移除）
@@ -1153,7 +1166,7 @@
   var varPadModal = document.getElementById('varPadModal');
   var varPadTarget = document.getElementById('varPadTarget');
   var varPadIme = document.getElementById('varPadIme');
-  if (varPadIme && !hasSoftKeyboard()) varPadIme.hidden = true;   // 桌面无软键盘，隐藏「输入法」按钮
+  // 输入法按钮恒可见：是否用系统键盘交给用户决定，不再按 UA 隐藏（UA 伪装桌面会误伤有软键盘的设备）
   var varPadClose = document.getElementById('varPadClose');
   var varPadSwitch = document.getElementById('varPadSwitch');
   function openVarPad() {
@@ -1304,7 +1317,7 @@
     ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
     ['+', '−', '×', '÷', '^', '(', ')', ',', '.', '='],
     ['π', 'e', '∞', '√(', '||'],
-    ['sin', 'cos', 'tan', 'log']
+    ['sin', 'cos', 'tan', 'log', '⌈⌉', '⌊⌋', ';']
   ];
   var varGrid = document.getElementById('varKeypadGrid');
   var varAux = document.getElementById('varPadAux');
@@ -1425,11 +1438,15 @@
       } else {
         // ===== 数值/算式：算式键位（已去掉 x y z k ?）=====
         VAR_VALUE_ROWS.forEach(function (row, ri) {
+          // 每行均分 20 个半格列（与计算页一致），避免新增键后撑破网格。
+          var span = Math.floor(20 / row.length);
+          var remainder = 20 - span * row.length;
+          var col = 1;
           row.forEach(function (it, ci) {
             var k = calcKeyCfg(it);
-            var span = (ri === 3) ? 5 : (ri === 2 ? 4 : 2);   // 函数行5格、常量行4格、其余2格
+            var cur = span + (ci < remainder ? 1 : 0);
             varMakeKey(varGrid, {
-              text: k.label, cls: k.cls, col: ci * span + 1, span: span, row: ri + 1,
+              text: k.label, cls: k.cls, col: col, span: cur, row: ri + 1,
               repeatable: (k.act === 'left' || k.act === 'right' || k.act === 'back') ||
                           !!(k.ins && /^[0-9]$/.test(k.ins)),
               fire: function () {
@@ -1437,6 +1454,7 @@
                 else varInsert(k.ins, k.caret);
               }
             });
+            col += cur;
           });
         });
         if (varAux) {
@@ -1686,8 +1704,8 @@
       return !!(window.NativeBridge && typeof window.NativeBridge[fn] === 'function');
     }
     // 下载页地址分段拼接，避免明文长链被静态定位
-    var DL_BASE = 'https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.20/';
-    var APK_URL = DL_BASE + 'ExprCalc_26.2.20.apk';
+    var DL_BASE = 'https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.23/';
+    var APK_URL = DL_BASE + 'ExprCalc_26.2.23.apk';
     function openDownload() {
       var opened = false;
       try {
@@ -1899,7 +1917,7 @@ window.__verifyResult = function (source, ok, fingerprint) {
   var SHARE_KEY = [0x3C, 0x6B, 0x51, 0x2E];
   var share = '';
   for (var si = 0; si < SHARE_ENC.length; si++) share += String.fromCharCode(SHARE_ENC[si] ^ SHARE_KEY[si % SHARE_KEY.length]);
-  var VERIFY_URL = 'https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.20/verify.json';
+  var VERIFY_URL = 'https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.23/verify.json';
   function fmt(fp) {
     if (!fp || fp.length < 16) return fp || '（无法读取）';
     var s = fp.replace(/[^0-9a-fA-F]/g, '').toLowerCase();
