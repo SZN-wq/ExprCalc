@@ -3,6 +3,7 @@
 const { app, BrowserWindow, dialog, shell, ipcMain, session } = require('electron');
 const crypto = require('crypto');
 const https = require('https');
+const http = require('http');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -19,7 +20,7 @@ const SHARE_KEY = [0x3C,0x6B,0x51,0x2E];
 // 校验端点（分段拼接）：默认走本站下载站，GitHub Releases 作备用
 const VERIFY_BASES = [
   'https://shenzn.de5.net/calc/app/verify.json?sharecode=',
-  'https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.23/verify.json?sharecode='
+  'https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.24/verify.json?sharecode='
 ];
 
 function deobf(enc, key) {
@@ -46,8 +47,8 @@ function httpGetVerify(timeoutMs) {
 }
 
 // 当前 exe 版本（与 verify.json 的 exeVersionCode 比较）
-const APP_VERSION = app.getVersion();               // 26.2.23
-const APP_VERSION_CODE = 260223;
+const APP_VERSION = app.getVersion();               // 26.2.24
+const APP_VERSION_CODE = 260224;
 
 let mainWindow = null;
 
@@ -93,48 +94,89 @@ function verifySignature(contentBuf, sigBase64) {
   } catch (e) { return false; }
 }
 
-function httpGet(url, timeoutMs, isBinary) {
+// 统一 GET 内核：自动跟随 301/302/303/307/308，兼容 http/https，最终只接受 2xx。
+// 旧实现只认 200 且完全不跟随跳转，站点一旦把旧路径做成 301，在线更新就会直接失败。
+// onResponse(res, done) 可选：用于带进度的流式下载；done(err, buffer)。
+function requestGet(url, timeoutMs, onResponse) {
   return new Promise((resolve, reject) => {
-    const req = https.get(url, { timeout: timeoutMs || 9000 }, (res) => {
-      if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)); }
-      const chunks = [];
-      res.on('data', (c) => chunks.push(c));
-      res.on('end', () => resolve(Buffer.concat(chunks)));
-    });
-    req.on('timeout', () => { req.destroy(new Error('timeout')); });
-    req.on('error', reject);
+    const budget = timeoutMs || 9000;
+    const started = Date.now();
+    let hops = 0;
+    const MAX_HOPS = 5;
+
+    let initialQuery = '';
+    try { initialQuery = new URL(url).search; } catch (e) {}
+
+    function go(target) {
+      let u;
+      try { u = new URL(target); } catch (e) { return reject(new Error('bad URL: ' + target)); }
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') {
+        return reject(new Error('unsupported protocol: ' + u.protocol));
+      }
+      const mod = u.protocol === 'https:' ? https : http;
+      // Node 的 timeout 是 socket 空闲超时；用剩余总预算避免多次跳转累计拖死请求。
+      const remaining = Math.max(1000, budget - (Date.now() - started));
+      const req = mod.get(u, { timeout: remaining }, (res) => {
+        const code = res.statusCode || 0;
+        if ((code === 301 || code === 302 || code === 303 || code === 307 || code === 308) && res.headers.location) {
+          res.resume();
+          if (++hops > MAX_HOPS) return reject(new Error('too many redirects'));
+          let next;
+          try {
+            next = new URL(res.headers.location, u);
+            // 同源跳转且目标未带 query 时继承原 query，保留 sharecode 访问码
+            if (next.origin === u.origin && !next.search && initialQuery) next.search = initialQuery;
+          } catch (e) { return reject(new Error('bad redirect location')); }
+          go(next.toString());
+          return;
+        }
+        if (code < 200 || code >= 300) { res.resume(); return reject(new Error('HTTP ' + code)); }
+        if (typeof onResponse === 'function') {
+          onResponse(res, (err, value) => { if (err) reject(err); else resolve(value); });
+        } else {
+          const chunks = [];
+          res.on('data', (c) => chunks.push(c));
+          res.on('error', reject);
+          res.on('end', () => resolve(Buffer.concat(chunks)));
+        }
+      });
+      req.on('timeout', () => { req.destroy(new Error('timeout')); });
+      req.on('error', reject);
+    }
+
+    go(url);
   });
+}
+
+function httpGet(url, timeoutMs, isBinary) {
+  return requestGet(url, timeoutMs, null);
 }
 
 // 带进度的流式下载：onProgress(loadedBytes, totalBytes, percent)，percent 为 -1 表示总量未知
 function httpGetWithProgress(url, timeoutMs, onProgress) {
-  return new Promise((resolve, reject) => {
-    const req = https.get(url, { timeout: timeoutMs || 120000 }, (res) => {
-      if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)); }
-      const total = parseInt(res.headers['content-length'], 10) || 0;
-      const chunks = [];
-      let loaded = 0;
-      let lastPct = -1;
-      res.on('data', (c) => {
-        chunks.push(c);
-        loaded += c.length;
-        if (typeof onProgress === 'function') {
-          if (total > 0) {
-            let pct = Math.floor(loaded * 100 / total);
-            if (pct > 100) pct = 100;
-            if (pct !== lastPct) { lastPct = pct; onProgress(loaded, total, pct); }
-          } else if (loaded - (lastPct < 0 ? 0 : lastPct) >= 512 * 1024) {
-            lastPct = loaded; onProgress(loaded, 0, -1);
-          }
+  return requestGet(url, timeoutMs, (res, done) => {
+    const total = parseInt(res.headers['content-length'], 10) || 0;
+    const chunks = [];
+    let loaded = 0;
+    let lastPct = -1;
+    res.on('data', (c) => {
+      chunks.push(c);
+      loaded += c.length;
+      if (typeof onProgress === 'function') {
+        if (total > 0) {
+          let pct = Math.floor(loaded * 100 / total);
+          if (pct > 100) pct = 100;
+          if (pct !== lastPct) { lastPct = pct; onProgress(loaded, total, pct); }
+        } else if (loaded - (lastPct < 0 ? 0 : lastPct) >= 512 * 1024) {
+          lastPct = loaded; onProgress(loaded, 0, -1);
         }
-      });
-      res.on('end', () => {
-        if (typeof onProgress === 'function') onProgress(loaded, total, total > 0 ? 100 : -1);
-        resolve(Buffer.concat(chunks));
-      });
+      }
     });
-    req.on('timeout', () => { req.destroy(new Error('timeout')); });
-    req.on('error', reject);
+    res.on('error', (e) => done(e));
+    res.on('end', () => {
+      if (typeof onProgress === 'function') onProgress(loaded, total, total > 0 ? 100 : -1);
+      done(null, Buffer.concat(chunks));
+    });
   });
 }
 
@@ -486,7 +528,7 @@ function deriveDownloadUrl(kind) {
   const slash = beforeQuery.lastIndexOf('/');
   const base = beforeQuery.substring(0, slash + 1);          // https://host/<path>/
   const query = VERIFY_URL.substring(q);                     // ?sharecode=...
-  const name = kind === 'exe' ? 'ExprCalc_26.2.23.exe' : 'ExprCalc_26.2.23.apk';
+  const name = kind === 'exe' ? 'ExprCalc_26.2.24.exe' : 'ExprCalc_26.2.24.apk';
   return base + name + query;
 }
 
