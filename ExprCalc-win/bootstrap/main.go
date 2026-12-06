@@ -27,7 +27,7 @@ import (
 // 下载源改为个人网页的 calc/app/ 直链目录（manifest + 32 个 zip-split 分片 + 安装器同目录）。
 // 保留 GitHub Release 作为备用源：主源清单拉取失败时自动回退。
 const defaultBase = "https://shenzn.de5.net/calc/app/"
-const fallbackBase = "https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.24/"
+const fallbackBase = "https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.25/"
 const manifestName = "manifest.json"
 const configName = "server.txt"
 
