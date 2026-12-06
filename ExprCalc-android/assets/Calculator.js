@@ -44,7 +44,7 @@
           ? "∞"
           : t === -1 / 0
             ? "-∞"
-            : String(At(t));
+            : String(Ft(t));
   }
   const l = { "<=": "≤", ">=": "≥", "!=": "≠" },
     c = (t) => l[t] || t;
@@ -86,7 +86,7 @@
     }
     return (
       (r = e.trim()),
-      ot(String(r).replace(/<=/g, "≤").replace(/>=/g, "≥").replace(/!=/g, "≠"))
+      ut(String(r).replace(/<=/g, "≤").replace(/>=/g, "≥").replace(/!=/g, "≠"))
     );
     var r;
   }
@@ -100,7 +100,7 @@
       s = (t, s) => {
         const i = ((t) => {
           try {
-            return At(Tt(t, e));
+            return Ft(qt(t, e));
           } catch (t) {
             return null;
           }
@@ -137,11 +137,11 @@
       for (let e = 0; e < n.length; e++)
         if (
           "id" === n[e].t &&
-          Object.prototype.hasOwnProperty.call(vt, n[e].v) &&
+          Object.prototype.hasOwnProperty.call(St, n[e].v) &&
           (!n[e + 1] || "(" !== n[e + 1].t)
         ) {
           const r = n[e].v;
-          n.splice(e, 1, o(vt[r], r)), (t = !0);
+          n.splice(e, 1, o(St[r], r)), (t = !0);
           break;
         }
       if (t) continue;
@@ -188,7 +188,7 @@
     return {
       steps: r,
       ok: 1 === n.length && "num" === n[0].t,
-      final: 1 === n.length && "num" === n[0].t ? At(n[0].v) : null,
+      final: 1 === n.length && "num" === n[0].t ? Ft(n[0].v) : null,
     };
   }
   function h(t) {
@@ -197,7 +197,7 @@
     const n = Number(e);
     if (Number.isFinite(n)) return n;
     try {
-      return At(Tt(xt(Mt(dt(e))), { unknowns: {} }));
+      return Ft(qt(kt(Et(xt(e))), { unknowns: {} }));
     } catch (t) {
       return NaN;
     }
@@ -226,13 +226,13 @@
     }
     return e;
   }
-  function d(t, e, n) {
+  function N(t, e, n) {
     return t.map((t) =>
       "?" === t.t && Object.prototype.hasOwnProperty.call(e, "?")
         ? { t: "num", v: e["?"] }
         : "id" !== t.t ||
             !Object.prototype.hasOwnProperty.call(e, t.v) ||
-            Object.prototype.hasOwnProperty.call(vt, t.v) ||
+            Object.prototype.hasOwnProperty.call(St, t.v) ||
             (n &&
               n.unknowns &&
               Object.prototype.hasOwnProperty.call(n.unknowns, t.v))
@@ -240,11 +240,11 @@
           : { t: "num", v: e[t.v] },
     );
   }
-  function N(t, e, n) {
+  function d(t, e, n) {
     try {
-      const r = Tt(d(t.left, e, n), n),
-        o = Tt(d(t.right, e, n), n);
-      return { ok: le(t.op, At(r - o)), left: r, right: o };
+      const r = qt(N(t.left, e, n), n),
+        o = qt(N(t.right, e, n), n);
+      return { ok: fe(t.op, Ft(r - o)), left: r, right: o };
     } catch (t) {
       return null;
     }
@@ -319,7 +319,7 @@
               "不等式不成立 (Fails)",
             ],
       ),
-      d = [
+      N = [
         S([
           "按分界点划分数轴，逐段取点代入检验（真实计算）：",
           "Split the number line at these points and test one sample in each part:",
@@ -333,21 +333,21 @@
         v = [];
       let E = !0;
       for (let e = 0; e < t.length; e++) {
-        const n = N(t[e], M, o),
+        const n = d(t[e], M, o),
           l = c ? (a[e] || e + 1 + ".") + " " : "";
         if (n)
           if ((n.ok || (E = !1), c))
             v.push(
               l +
                 "左边 = " +
-                m(At(n.left)) +
+                m(Ft(n.left)) +
                 "，右边 = " +
-                m(At(n.right)) +
+                m(Ft(n.right)) +
                 "，" +
                 (n.ok ? r.holds : r.fails),
             );
           else {
-            const t = At(n.left - n.right),
+            const t = Ft(n.left - n.right),
               e = Number.isNaN(t),
               o = e ? "" : t > 0 ? " > 0" : t < 0 ? " < 0" : "";
             v.push(
@@ -361,9 +361,9 @@
           }
         else (E = !1), v.push(l + g);
       }
-      d.push("  " + l[s] + x + h + v.join(p) + " → " + (E ? b : y));
+      N.push("  " + l[s] + x + h + v.join(p) + " → " + (E ? b : y));
     }
-    return d;
+    return N;
   }
   function v(t, e) {
     const n = [];
@@ -579,7 +579,7 @@
   }
   function A(t, e, n) {
     try {
-      return a(d(t.left, e, n))
+      return a(N(t.left, e, n))
         .replace(/\s*\*\s*/g, "×")
         .replace(/\s+/g, "");
     } catch (t) {
@@ -587,8 +587,8 @@
     }
   }
   function R(t, e, n, r, o, s) {
-    const i = u(At(e.left)),
-      l = u(At(e.right)),
+    const i = u(Ft(e.left)),
+      l = u(Ft(e.right)),
       c = n ? "原方程组" : "原方程",
       a = n ? "the system of equations" : "the original equation",
       f = r && o ? A(r, o, s) : "",
@@ -677,7 +677,7 @@
     for (const t of s) {
       let r;
       try {
-        r = At(Tt(d(t, e, n), n));
+        r = Ft(qt(N(t, e, n), n));
       } catch (t) {
         continue;
       }
@@ -791,7 +791,7 @@
   function C(t, e, n) {
     let r;
     try {
-      r = Gt(t, n);
+      r = Wt(t, n);
     } catch (t) {
       return null;
     }
@@ -806,12 +806,12 @@
         s += t.c;
       }
     }
-    return Number.isFinite(o) && Number.isFinite(s) ? [At(o), At(s)] : null;
+    return Number.isFinite(o) && Number.isFinite(s) ? [Ft(o), Ft(s)] : null;
   }
   function V(t, e, n) {
     let r;
     try {
-      r = Gt(k(t), n);
+      r = Wt(k(t), n);
     } catch (t) {
       return null;
     }
@@ -828,7 +828,7 @@
         } else o[s] += t.c;
       else o.c0 += t.c;
     }
-    return [At(o[s]), At(o[i]), At(o.c0)];
+    return [Ft(o[s]), Ft(o[i]), Ft(o.c0)];
   }
   const z = (function () {
     const t = {},
@@ -870,48 +870,57 @@
         }
         t[n + "|" + r] = {
           exact: e[n][r],
-          num: At(Math.abs(o) < 1e-12 ? 0 : o),
+          num: Ft(Math.abs(o) < 1e-12 ? 0 : o),
         };
       }
     return t;
   })();
   function L(t) {
+    const e = Fe(t, 1e-9);
+    return e
+      ? 1 === e.q
+        ? String(e.p)
+        : (e.p < 0 ? "−" : "") + Math.abs(e.p) + "/" + e.q
+      : u(Ft(t));
+  }
+  function $(t) {
+    if (!Number.isFinite(t) || Number.isInteger(t)) return null;
+    const e = Math.abs(t);
+    let n = 0,
+      r = 1,
+      o = 1,
+      s = 0,
+      i = e;
+    for (let t = 0; t < 40; t++) {
+      const t = Math.floor(i),
+        u = t * o + n,
+        l = t * s + r;
+      if (l > 1e3) break;
+      if (Math.abs(u / l - e) < 1e-9) return { p: u, q: l };
+      (n = o), (r = s), (o = u), (s = l);
+      const c = i - t;
+      if (c < 1e-14) break;
+      i = 1 / c;
+    }
+    return null;
+  }
+  function Z(t) {
     return -1 !== String(t).indexOf("%")
       ? String(t)
       : String(null == t ? "" : t).replace(/([-−]?)(\d+\.\d+)/g, (t, e, n) => {
-          const r = (function (t) {
-            if (!Number.isFinite(t) || Number.isInteger(t)) return null;
-            const e = Math.abs(t);
-            let n = 0,
-              r = 1,
-              o = 1,
-              s = 0,
-              i = e;
-            for (let t = 0; t < 40; t++) {
-              const t = Math.floor(i),
-                u = t * o + n,
-                l = t * s + r;
-              if (l > 1e3) break;
-              if (Math.abs(u / l - e) < 1e-9) return { p: u, q: l };
-              (n = o), (r = s), (o = u), (s = l);
-              const c = i - t;
-              if (c < 1e-14) break;
-              i = 1 / c;
-            }
-            return null;
-          })(Number(n));
+          const r = $(Number(n));
           return r ? (1 === r.q ? e + r.p : e + r.p + "/" + r.q) : t;
         });
   }
-  function Z(t) {
-    if ("string" == typeof t) return L(t);
+  function D(t) {
+    if ("string" == typeof t) return Z(t);
     if ("number" == typeof t && Number.isFinite(t)) {
-      const e = L(String(t));
+      const e = Z(String(t));
       return e === String(t) ? t : e;
     }
     return t;
   }
-  function $(t, e) {
+  function X(t, e) {
     const n = (function (t) {
       const e = [],
         n = {},
@@ -972,7 +981,53 @@
       { lines: r }
     );
   }
-  function D(t, e, n, r, o, s) {
+  function G(t, e) {
+    const n = (function (t) {
+      const e = String(null == t ? "" : t).trim(),
+        n = /^log\s*\(\s*([^,()]+?)\s*(?:,\s*([^,()]+?)\s*)?\)$/i.exec(e);
+      if (!n) return null;
+      const r = n[1].trim(),
+        o = null == n[2] ? "" : n[2].trim(),
+        s = /^\d+(?:\.\d+)?$/;
+      if (!s.test(r)) return null;
+      const i = Number(r),
+        u = "" === o ? 10 : s.test(o) ? Number(o) : NaN;
+      return !Number.isFinite(i) ||
+        i <= 0 ||
+        !Number.isFinite(u) ||
+        u <= 0 ||
+        Math.abs(u - 1) < 1e-12
+        ? null
+        : { raw: e, x: i, base: u, xTxt: r, baseTxt: o };
+    })(t);
+    if (!n) return null;
+    const r = Ft(Math.log(n.x) / Math.log(n.base));
+    if (!Number.isFinite(r)) return null;
+    const o = Number(e);
+    if (!((Number.isFinite(o) && jt(r, o)) || e === u(r) || e === L(r)))
+      return null;
+    const s = Ft(Math.log(n.x) / Math.LN10),
+      i = Ft(Math.log(n.base) / Math.LN10),
+      l = "log(" + n.xTxt + (n.baseTxt ? "," + n.baseTxt : "") + ")",
+      c = (t) => Number.isInteger(t) || !!$(t),
+      a = c(s) && c(i) ? " = " + L(s) + " / " + L(i) : "",
+      f = l + " = lg" + n.xTxt + " / lg" + (n.baseTxt || "10") + a + " = " + e;
+    return {
+      lines: [
+        S([
+          "∵ 换底公式 logₐb = lgb / lga",
+          "By change of base logₐb = lgb / lga",
+          "∵ 换底公式 (Change of base)：logₐb = lgb / lga",
+        ]),
+        S([
+          "∴ 原式 = " + f,
+          "Therefore the expression = " + f,
+          "∴ 原式 (Expr) = " + f,
+        ]),
+      ],
+    };
+  }
+  function H(t, e, n, r, o, s) {
     const i = t.length > 1,
       l = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩"],
       a = [];
@@ -1027,7 +1082,7 @@
     !i &&
       n.length &&
       (f = n.every((n) => {
-        const r = N(
+        const r = d(
           t[0],
           ((t) => {
             const n = {};
@@ -1035,7 +1090,7 @@
           })(n),
           s,
         );
-        return r && Math.abs(At(r.left - r.right)) < 1e-6;
+        return r && Math.abs(Ft(r.left - r.right)) < 1e-6;
       }));
     const h = n.map((t) => e + " = " + u(t)).join(" , ");
     a.push(
@@ -1067,7 +1122,7 @@
       a
     );
   }
-  function X(t, e, n, r) {
+  function _(t, e, n, r) {
     const o = String(null == n ? "" : n).trim(),
       s = (t, e, n) => S([t, e, n]);
     if ("any" === e)
@@ -1263,7 +1318,7 @@
       "结果为 (Result)：" + o + "。",
     );
   }
-  function G(t, n, r, o, s) {
+  function W(t, n, r, o, s) {
     const i = e("解：", "Solution: ", "解 (Solution)："),
       u = e("答：", "Answer: ", "答 (Answer)：");
     return [
@@ -1281,10 +1336,10 @@
         "因此解集为 (Solution set)：" + t + "。",
       ]),
       T(r, o, t, s) || "∴ " + t,
-      u + X(r, o, t, s),
+      u + _(r, o, t, s),
     ];
   }
-  function H(t) {
+  function Y(t) {
     return String(t)
       .replace(/(\d+\.\d{7,})/g, (t) => {
         const e = Number(Number(t).toFixed(6));
@@ -1294,7 +1349,7 @@
       .replace(/(\d)\*([A-Za-z?])(?![A-Za-z0-9_(])/g, "$1$2")
       .trim();
   }
-  function _(t, e) {
+  function K(t, e) {
     const n = (e && e.unknowns) || {},
       r = [],
       o = (t) => {
@@ -1305,7 +1360,7 @@
             ("?" === o.t
               ? (s = "?")
               : "id" !== o.t ||
-                Object.prototype.hasOwnProperty.call(vt, o.v) ||
+                Object.prototype.hasOwnProperty.call(St, o.v) ||
                 (t[e + 1] && "(" === t[e + 1].t) ||
                 (s = o.v),
             !s || !Object.prototype.hasOwnProperty.call(n, s))
@@ -1319,7 +1374,7 @@
       };
     return o(t.left), o(t.right), r;
   }
-  function W(t, e) {
+  function Q(t, e) {
     const n = (e && e.unknowns) || {};
     return t.map((e, r) => {
       let o = null;
@@ -1327,7 +1382,7 @@
         ("?" === e.t
           ? (o = "?")
           : "id" !== e.t ||
-            Object.prototype.hasOwnProperty.call(vt, e.v) ||
+            Object.prototype.hasOwnProperty.call(St, e.v) ||
             (t[r + 1] && "(" === t[r + 1].t) ||
             (o = e.v),
         o && Object.prototype.hasOwnProperty.call(n, o))
@@ -1348,8 +1403,8 @@
       return e;
     });
   }
-  function Y(t, e) {
-    const n = [H(a(t))];
+  function J(t, e) {
+    const n = [Y(a(t))];
     let r;
     try {
       r = f(t, e);
@@ -1357,12 +1412,12 @@
       return n;
     }
     for (const t of r.steps) {
-      const e = H(String(t).replace(/^=\s*/, ""));
+      const e = Y(String(t).replace(/^=\s*/, ""));
       e !== n[n.length - 1] && n.push(e);
     }
     return n;
   }
-  function K(t) {
+  function tt(t) {
     const e = t.map((t) => t.name + "=" + u(t.val)).join("，"),
       n = t.map((t) => t.name + " = " + u(t.val)).join(", ");
     return S([
@@ -1371,16 +1426,16 @@
       "当" + e + "时 (When " + n + ")，",
     ]);
   }
-  function Q(t, e) {
-    return _({ left: t, right: [] }, e);
+  function et(t, e) {
+    return K({ left: t, right: [] }, e);
   }
-  function J(t) {
+  function nt(t) {
     return String(t).replace(
       /([A-Za-z?π∞])\*([A-Za-z?π∞])(?![A-Za-z0-9_(])/g,
       "$1$2",
     );
   }
-  function tt(t, n, r, o, s) {
+  function rt(t, n, r, o, s) {
     const i = {
         solve: e("解：", "Solution: ", "解 (Solution)："),
         answer: e("答：", "Answer: ", "答 (Answer)："),
@@ -1424,39 +1479,39 @@
       p = [];
     let g = null,
       m = null,
-      d = null,
+      N = null,
       w = [],
       O = null;
     try {
-      O = xt(Mt(dt(l)));
+      O = kt(Et(xt(l)));
     } catch (t) {
       O = null;
     }
     if (O) {
       try {
-        d = Ft(O);
+        N = Bt(O);
       } catch (t) {
-        d = null;
+        N = null;
       }
-      if (d)
+      if (N)
         try {
-          w = jt(d, s);
+          w = Ut(N, s);
         } catch (t) {
           w = [];
         }
     }
     const F = (t) => a(t.left) + " " + c(t.op) + " " + a(t.right);
-    if ("empty" === r) return G(h, w[0] || "x", o, r, m).join("\n");
+    if ("empty" === r) return W(h, w[0] || "x", o, r, m).join("\n");
     const z =
         "arithmetic" === o &&
         O &&
         "" !== h &&
         Number.isFinite(Number(h)) &&
-        Q(O, s).length > 0,
+        et(O, s).length > 0,
       L =
         "inequality" === o &&
-        d &&
-        1 === d.length &&
+        N &&
+        1 === N.length &&
         1 === w.length &&
         "any" !== r &&
         "empty" !== r
@@ -1468,40 +1523,40 @@
                 l = o[0],
                 a = s[1],
                 f = s[0],
-                h = At(i - a);
+                h = Ft(i - a);
               if (!Number.isFinite(h) || Math.abs(h) < 1e-12) return null;
               const p = c(t.op),
                 g = h < 0 ? { "<": ">", ">": "<", "≤": "≥", "≥": "≤" }[p] : p;
               if (!g) return null;
-              const m = At((f - l) / h);
+              const m = Ft((f - l) / h);
               if (!Number.isFinite(m)) return null;
               const b = String(null == n ? "" : n).trim();
               if (/[∨∪∧∩,，]/.test(b)) return null;
               const y = b.replace(/^.*?[≤≥<>=]\s*/, "").trim();
               if (!/^-?\d+(?:\.\d+)?$/.test(y)) return null;
-              const d = M(b);
-              if (1 !== d.length || Math.abs(d[0] - m) > 1e-9) return null;
+              const N = M(b);
+              if (1 !== N.length || Math.abs(N[0] - m) > 1e-9) return null;
               if ((/(≤|≥|<|>|=)/.exec(b) || [])[1] !== g) return null;
-              const N = (t) => u(At(t)).replace(/-/g, "−"),
+              const d = (t) => u(Ft(t)).replace(/-/g, "−"),
                 x = (t, e) =>
                   Math.abs(t - 1) < 1e-12
                     ? e
                     : Math.abs(t + 1) < 1e-12
                       ? "−" + e
-                      : N(t) + e,
+                      : d(t) + e,
                 v = [],
                 E =
                   l > 0
-                    ? N(f) + " − " + N(l)
+                    ? d(f) + " − " + d(l)
                     : l < 0
-                      ? N(f) + " + " + N(-l)
-                      : N(f);
+                      ? d(f) + " + " + d(-l)
+                      : d(f);
               if (0 === a && 0 !== l) {
-                const t = l > 0 ? "减去 " + N(l) : "加上 " + N(-l),
+                const t = l > 0 ? "减去 " + d(l) : "加上 " + d(-l),
                   n =
                     l > 0
-                      ? "Subtract " + N(l) + " from both sides"
-                      : "Add " + N(-l) + " to both sides";
+                      ? "Subtract " + d(l) + " from both sides"
+                      : "Add " + d(-l) + " to both sides";
                 v.push(
                   S([
                     "两边同时" + t + "，得：",
@@ -1510,7 +1565,7 @@
                   ]),
                 ),
                   v.push(x(i, e) + " " + p + " " + E),
-                  v.push(x(h, e) + " " + p + " " + N(f - l));
+                  v.push(x(h, e) + " " + p + " " + d(f - l));
               } else
                 0 !== a &&
                   (v.push(
@@ -1520,9 +1575,9 @@
                       "移项并合并同类项 (Rearrange)：",
                     ]),
                   ),
-                  v.push(x(h, e) + " " + p + " " + N(f - l)));
+                  v.push(x(h, e) + " " + p + " " + d(f - l)));
               if (Math.abs(h - 1) > 1e-12) {
-                const t = At(1 / h),
+                const t = Ft(1 / h),
                   n =
                     Number.isFinite(t) &&
                     Math.abs(t - Math.round(t)) < 1e-9 &&
@@ -1532,14 +1587,14 @@
                   s = o < 0,
                   i =
                     (r ? "两边同时乘以 " : "两边同时除以 ") +
-                    N(o) +
+                    d(o) +
                     (s
                       ? "（负数，不等号方向改变）"
                       : "（正数，不等号方向不变）") +
                     "，得：",
                   u =
                     (r ? "Multiply both sides by " : "Divide both sides by ") +
-                    N(o) +
+                    d(o) +
                     (s
                       ? " (negative, reverse the inequality sign)"
                       : " (positive, the sign stays)") +
@@ -1549,38 +1604,38 @@
                     i,
                     u,
                     (r ? "两边同时乘以 " : "两边同时除以 ") +
-                      N(o) +
+                      d(o) +
                       "（" +
                       (s ? "变号 / reverse" : "不变号 / sign stays") +
                       "）：",
                   ]),
                 ),
-                  v.push(e + " " + g + " " + N(m));
+                  v.push(e + " " + g + " " + d(m));
               }
               return { lines: v };
-            })(d[0], w[0], h, s)
+            })(N[0], w[0], h, s)
           : null,
-      Z =
+      $ =
         "equation" === o ||
         "equationSystem" === o ||
         "polynomial" === o ||
         "inequality" === o ||
         "ineqSystem" === o
-          ? d && d.length
+          ? N && N.length
             ? (function (t, e) {
                 const n = [];
                 for (const r of t || [])
-                  for (const t of _(r, e))
+                  for (const t of K(r, e))
                     n.some((e) => e.name === t.name) || n.push(t);
                 return n;
-              })(d, s)
+              })(N, s)
             : O
-              ? Q(O, s)
+              ? et(O, s)
               : []
           : [],
-      tt = Z.length > 0,
-      et = "equation" === o || "equationSystem" === o || "trigEquation" === o,
-      nt =
+      Z = $.length > 0,
+      D = "equation" === o || "equationSystem" === o || "trigEquation" === o,
+      rt =
         "inequality" === o || "ineqSystem" === o
           ? (function (t) {
               if (!t || !t.length) return null;
@@ -1597,31 +1652,32 @@
               ]);
             })(w)
           : null,
-      rt = "arithmetic" !== o || z ? null : $(l);
-    !!L || "comparison" === o || z || tt || et || !!rt
+      ot = "arithmetic" !== o || z ? null : X(l),
+      st = ot || "arithmetic" !== o || z ? null : G(l, h);
+    !!L || "comparison" === o || z || Z || D || !!ot || !!st
       ? (p.push(i.solve.trim()),
-        nt && p.push(nt),
-        tt ? (p.push(K(Z)), p.push(l)) : (!L && !et) || rt || p.push(l))
-      : nt
+        rt && p.push(rt),
+        Z ? (p.push(tt($)), p.push(l)) : (!L && !D) || ot || st || p.push(l))
+      : rt
         ? (p.push(i.solve.trim()),
-          p.push(nt),
+          p.push(rt),
           p.push(O && "arithmetic" === o ? i.orig + " = " + a(O) : l))
         : p.push(
             i.solve + (O && "arithmetic" === o ? i.orig + " = " + a(O) : l),
           );
-    const ot =
-      !d ||
-      1 !== d.length ||
+    const it =
+      !N ||
+      1 !== N.length ||
       1 !== w.length ||
       ("equation" !== o && "inequality" !== o)
         ? null
         : (function (t, e, n) {
             try {
-              const r = v(Dt(Gt(k(t.left), n), Gt(k(t.right), n)), e);
+              const r = v(Ht(Wt(k(t.left), n), Wt(k(t.right), n)), e);
               if (!r) return null;
               const o = E(r);
               if (null == o) return null;
-              const s = se(t.left, t.right, n, e).map(Qt);
+              const s = le(t.left, t.right, n, e).map(ee);
               return {
                 degree: r.length - 1,
                 sturm: o,
@@ -1632,15 +1688,16 @@
             } catch (t) {
               return null;
             }
-          })(d[0], w[0], s);
+          })(N[0], w[0], s);
     if ("arithmetic" === o) {
-      if (rt) for (const t of rt.lines) p.push(t);
+      if (ot) for (const t of ot.lines) p.push(t);
+      else if (st) for (const t of st.lines) p.push(t);
       else if (z)
         for (const t of (function (t, e, n) {
           const r = [],
-            o = Q(t, e);
-          o.length && r.push(K(o)), r.push(H(a(t)));
-          const s = Y(W(t, e), e),
+            o = et(t, e);
+          o.length && r.push(tt(o)), r.push(Y(a(t)));
+          const s = J(Q(t, e), e),
             i = s[s.length - 1],
             u = /^-?\d+(?:\.\d+)?$/;
           "" !== n && u.test(i) && u.test(n) && (s[s.length - 1] = n);
@@ -1654,16 +1711,16 @@
         else t.ok && p.push("= " + u(t.final));
       }
     } else if ("comparison" === o)
-      if (d && 1 === d.length) {
-        const t = N(d[0], {}, s);
+      if (N && 1 === N.length) {
+        const t = d(N[0], {}, s);
         t && (m = t.ok);
         for (const e of (function (t, e, n, r) {
           const o = c(t.op),
             s = [],
-            i = _(t, n);
-          i.length && s.push(K(i)), s.push(H(a(t.left)) + o + H(a(t.right)));
-          const u = Y(W(t.left, n), n),
-            l = Y(W(t.right, n), n),
+            i = K(t, n);
+          i.length && s.push(tt(i)), s.push(Y(a(t.left)) + o + Y(a(t.right)));
+          const u = J(Q(t.left, n), n),
+            l = J(Q(t.right, n), n),
             f = Math.max(u.length, l.length);
           for (let t = 0; t < f; t++) {
             const e =
@@ -1671,13 +1728,13 @@
             e !== s[s.length - 1] && s.push(e);
           }
           return e && s.push(e.ok ? r.holds : r.fails), s;
-        })(d[0], t, s, i))
+        })(N[0], t, s, i))
           p.push(e);
       } else p.push(l);
     else if ("polynomial" === o)
-      if (tt && O) {
+      if (Z && O) {
         const t = (function (t, e) {
-          const n = W(t, e),
+          const n = Q(t, e),
             r = (function (t) {
               if (!t || !t.length) return null;
               const e = [];
@@ -1695,29 +1752,29 @@
               }
               return n ? null : e;
             })(n);
-          if (!r) return J(H(a(n)));
+          if (!r) return nt(Y(a(n)));
           const o = [],
             s = [],
             i = [];
           for (const t of r)
             "num" === t.t
               ? o.push(t)
-              : "id" === t.t && Object.prototype.hasOwnProperty.call(vt, t.v)
+              : "id" === t.t && Object.prototype.hasOwnProperty.call(St, t.v)
                 ? s.push(t)
                 : i.push(t);
           const l = [];
           if (o.length) {
             let t = 1;
             for (const e of o) t *= Number(e.v);
-            const e = u(At(t));
+            const e = u(Ft(t));
             l.push(t < 0 ? "(" + e + ")" : e);
           }
           for (const t of s) l.push(a([t]));
           for (const t of i) l.push(a([t]));
-          return l.join("") || J(H(a(n)));
+          return l.join("") || nt(Y(a(n)));
         })(O, s);
         p.push("=" + t);
-        const e = J(H(h));
+        const e = nt(Y(h));
         e && e !== t && p.push("=" + e);
       } else {
         if (O) {
@@ -1746,7 +1803,7 @@
       p.push(i.period(n));
     } else if ("equation" === o || "equationSystem" === o) {
       const t =
-          "equation" === o && d && 1 === d.length && 1 === w.length
+          "equation" === o && N && 1 === N.length && 1 === w.length
             ? (function (t, e, n, r) {
                 if (!t || "=" !== t.op) return null;
                 const o = C(t.left, e, r),
@@ -1757,51 +1814,51 @@
                   c = s[1],
                   a = s[0];
                 if (Math.abs(c) > 1e-12) return null;
-                const f = At(i);
+                const f = Ft(i);
                 if (!Number.isFinite(f) || Math.abs(f) < 1e-12) return null;
-                const h = At((a - l) / f);
+                const h = Ft((a - l) / f);
                 if (!Number.isFinite(h)) return null;
                 const p = y(String(null == n ? "" : n).trim());
                 if (1 !== p.length) return null;
                 if (b(p[0].name) !== b(e)) return null;
                 if (!Number.isFinite(p[0].num) || Math.abs(p[0].num - h) > 1e-9)
                   return null;
-                const g = (t) => u(At(t)).replace(/-/g, "−"),
+                const g = (t) => u(Ft(t)).replace(/-/g, "−"),
                   m = (t) =>
                     Math.abs(t - 1) < 1e-12
                       ? e
                       : Math.abs(t + 1) < 1e-12
                         ? "−" + e
                         : g(t) + e,
-                  d = [];
+                  N = [];
                 if (Math.abs(l) > 1e-12) {
                   const t = l > 0 ? " − " : " + ";
-                  d.push(m(f) + " = " + g(a) + t + g(Math.abs(l))),
-                    d.push(m(f) + " = " + g(a - l));
+                  N.push(m(f) + " = " + g(a) + t + g(Math.abs(l))),
+                    N.push(m(f) + " = " + g(a - l));
                 }
                 return (
-                  Math.abs(f - 1) > 1e-12 && d.push(e + " = " + g(h)),
-                  { lines: d }
+                  Math.abs(f - 1) > 1e-12 && N.push(e + " = " + g(h)),
+                  { lines: N }
                 );
-              })(d[0], w[0], h, s)
+              })(N[0], w[0], h, s)
             : null,
         e =
-          !t && "equation" === o && d && 1 === d.length && 1 === w.length
+          !t && "equation" === o && N && 1 === N.length && 1 === w.length
             ? (function (t, e, n, r) {
                 if (!t || "=" !== t.op) return null;
                 let o = null;
                 try {
-                  o = v(Dt(Gt(k(t.left), r), Gt(k(t.right), r)), e);
+                  o = v(Ht(Wt(k(t.left), r), Wt(k(t.right), r)), e);
                 } catch (t) {
                   o = null;
                 }
                 if (!o || 3 !== o.length) return null;
-                const s = At(o[0]),
-                  i = At(o[1]),
-                  l = At(o[2]);
+                const s = Ft(o[0]),
+                  i = Ft(o[1]),
+                  l = Ft(o[2]);
                 if (!Number.isFinite(l) || Math.abs(l) < 1e-12) return null;
                 if (!Number.isFinite(i) || !Number.isFinite(s)) return null;
-                const c = At(i * i - 4 * l * s);
+                const c = Ft(i * i - 4 * l * s);
                 if (!Number.isFinite(c)) return null;
                 const a = y(String(null == n ? "" : n).trim());
                 if (a.length < 1 || a.length > 2) return null;
@@ -1811,10 +1868,10 @@
                   return null;
                 const f = a.map((t) => t.num).sort((t, e) => t - e),
                   h = [],
-                  p = (t) => u(At(t)).replace(/-/g, "−");
+                  p = (t) => u(Ft(t)).replace(/-/g, "−");
                 if (c > 1e-12) {
                   const t = Math.sqrt(c),
-                    e = [At((-i + t) / (2 * l)), At((-i - t) / (2 * l))].sort(
+                    e = [Ft((-i + t) / (2 * l)), Ft((-i - t) / (2 * l))].sort(
                       (t, e) => t - e,
                     );
                   if (
@@ -1826,7 +1883,7 @@
                 } else {
                   if (!(Math.abs(c) <= 1e-12)) return null;
                   {
-                    const t = At(-i / (2 * l));
+                    const t = Ft(-i / (2 * l));
                     if (1 !== f.length || Math.abs(t - f[0]) > 1e-6)
                       return null;
                     h.push({ sq: 0, ddesc: "", cnt: "one" });
@@ -1858,9 +1915,9 @@
                       "。",
                   ]),
                 );
-                const m = At(i * i),
-                  d = At(4 * l * s),
-                  N = d < 0 ? "+ " + p(-d) : "− " + p(d),
+                const m = Ft(i * i),
+                  N = Ft(4 * l * s),
+                  d = N < 0 ? "+ " + p(-N) : "− " + p(N),
                   M = h[0].ddesc ? " " + h[0].ddesc : "";
                 g.push(
                   S([
@@ -1873,7 +1930,7 @@
                       " = " +
                       p(m) +
                       " " +
-                      N +
+                      d +
                       " = " +
                       p(c) +
                       M +
@@ -1887,7 +1944,7 @@
                       " = " +
                       p(m) +
                       " " +
-                      N +
+                      d +
                       " = " +
                       p(c) +
                       M +
@@ -1901,7 +1958,7 @@
                       " = " +
                       p(m) +
                       " " +
-                      N +
+                      d +
                       " = " +
                       p(c) +
                       M +
@@ -1928,8 +1985,8 @@
                       "求根公式 (Quadratic formula) x = (−b ± √Δ) / (2a)，得",
                     ]),
                   );
-                const x = At(-i),
-                  E = At(2 * l),
+                const x = Ft(-i),
+                  E = Ft(2 * l),
                   w =
                     Math.abs(h[0].sq - Math.round(h[0].sq)) < 1e-12
                       ? p(Math.round(h[0].sq))
@@ -1951,10 +2008,10 @@
                   ),
                   { lines: g }
                 );
-              })(d[0], w[0], h, s)
+              })(N[0], w[0], h, s)
             : null,
         n =
-          "equationSystem" === o && d && 2 === d.length && 2 === w.length
+          "equationSystem" === o && N && 2 === N.length && 2 === w.length
             ? (function (t, e, n, r) {
                 if (!t || 2 !== t.length || 2 !== e.length) return null;
                 if (t.some((t) => "=" !== t.op)) return null;
@@ -1963,24 +2020,24 @@
                   i = V(t[0].right, e, r),
                   l = V(t[1].right, e, r);
                 if (!(o && s && i && l)) return null;
-                const c = At(o[0] - i[0]),
-                  a = At(o[1] - i[1]),
-                  f = At(i[2] - o[2]),
-                  h = At(s[0] - l[0]),
-                  p = At(s[1] - l[1]),
-                  g = At(l[2] - s[2]);
+                const c = Ft(o[0] - i[0]),
+                  a = Ft(o[1] - i[1]),
+                  f = Ft(i[2] - o[2]),
+                  h = Ft(s[0] - l[0]),
+                  p = Ft(s[1] - l[1]),
+                  g = Ft(l[2] - s[2]);
                 if (![c, a, f, h, p, g].every(Number.isFinite)) return null;
                 const m = e[0],
-                  d = e[1],
+                  N = e[1],
                   M = y(String(null == n ? "" : n).trim());
                 if (2 !== M.length) return null;
                 const x = {};
                 for (const t of M) x[b(t.name)] = t.num;
-                if (!Number.isFinite(x[m]) || !Number.isFinite(x[d]))
+                if (!Number.isFinite(x[m]) || !Number.isFinite(x[N]))
                   return null;
-                const v = (t, e, n) => Math.abs(t * x[m] + e * x[d] - n) < 1e-6;
+                const v = (t, e, n) => Math.abs(t * x[m] + e * x[N] - n) < 1e-6;
                 if (!v(c, a, f) || !v(h, p, g)) return null;
-                const E = (t) => u(At(t)).replace(/-/g, "−"),
+                const E = (t) => u(Ft(t)).replace(/-/g, "−"),
                   k = (t, e) =>
                     (Math.abs(Math.abs(t) - 1) < 1e-12 ? "" : E(Math.abs(t))) +
                     e,
@@ -1990,10 +2047,10 @@
                       : (n ? (t < 0 ? "−" : "") : t < 0 ? " − " : " + ") +
                         k(t, e),
                   O = (t, e, n) =>
-                    (w(t, m, !0) + w(e, d, !1) + " = " + E(n)).trim(),
+                    (w(t, m, !0) + w(e, N, !1) + " = " + E(n)).trim(),
                   T = Math.abs(a) > 1e-12 || Math.abs(p) > 1e-12 ? a : c,
                   R = Math.abs(a) > 1e-12 || Math.abs(p) > 1e-12 ? p : h,
-                  q = Math.abs(a) > 1e-12 || Math.abs(p) > 1e-12 ? d : m;
+                  q = Math.abs(a) > 1e-12 || Math.abs(p) > 1e-12 ? N : m;
                 if (Math.abs(T) < 1e-12 || Math.abs(R) < 1e-12) return null;
                 const F = ((t, e) => {
                   for (
@@ -2006,15 +2063,15 @@
                   }
                   return t || 1;
                 })(T, R);
-                let j = At(R / F),
-                  P = At(-T / F);
+                let j = Ft(R / F),
+                  P = Ft(-T / F);
                 j < 0 && ((j = -j), (P = -P));
-                const B = At(j * (q === d ? c : a) + P * (q === d ? h : p));
-                let U = At(j * f + P * g);
+                const B = Ft(j * (q === N ? c : a) + P * (q === N ? h : p));
+                let U = Ft(j * f + P * g);
                 if (Math.abs(B) < 1e-12) return null;
                 let I = B;
                 I < 0 && ((I = -I), (U = -U));
-                const C = q === d ? m : d,
+                const C = q === N ? m : N,
                   z =
                     (Math.abs(j - 1) < 1e-12 || E(j),
                     Math.abs(P) < 1e-12 || Math.abs(Math.abs(P) - 1) < 1e-12
@@ -2022,7 +2079,7 @@
                       : E(Math.abs(P)) + "×"),
                   L = [];
                 L.push("① " + O(c, a, f)), L.push("② " + O(h, p, g));
-                const Z =
+                const $ =
                   "① " +
                   (0 === P ? "" : (P < 0 ? "− " : "+ ") + z + "②") +
                   "，消去 " +
@@ -2030,30 +2087,30 @@
                   "，得";
                 L.push(
                   S([
-                    Z,
-                    Z.replace("①", "Eq.①")
+                    $,
+                    $.replace("①", "Eq.①")
                       .replace("②", "Eq.②")
                       .replace("，消去", ", eliminate")
                       .replace("，得", ", get"),
-                    Z,
+                    $,
                   ]),
                 ),
                   L.push(k(I, C) + " = " + E(U)),
-                  L.push(C + " = " + E(At(U / I)));
-                const $ = x[C],
-                  D = q === d ? p : h,
-                  X = At((C === m ? h : p) * $);
+                  L.push(C + " = " + E(Ft(U / I)));
+                const Z = x[C],
+                  D = q === N ? p : h,
+                  X = Ft((C === m ? h : p) * Z);
                 L.push(
                   S([
-                    "把 " + C + " = " + E($) + " 代入 ②，得",
-                    "Substitute " + C + " = " + E($) + " into Eq.②, get",
-                    "把 (Substitute) " + C + " = " + E($) + " 代入 ②，得",
+                    "把 " + C + " = " + E(Z) + " 代入 ②，得",
+                    "Substitute " + C + " = " + E(Z) + " into Eq.②, get",
+                    "把 (Substitute) " + C + " = " + E(Z) + " 代入 ②，得",
                   ]),
                 );
                 const G = D < 0 ? " − " : " + ";
                 L.push(E(X) + G + k(D, q) + " = " + E(g)),
                   L.push(q + " = " + E(x[q]));
-                const H = N(t[0], x, r);
+                const H = d(t[0], x, r);
                 return (
                   H &&
                     L.push(
@@ -2077,7 +2134,7 @@
                     ),
                   { lines: L }
                 );
-              })(d, w, h, s)
+              })(N, w, h, s)
             : null;
       if (t && t.lines && t.lines.length) for (const e of t.lines) p.push(e);
       else if (e && e.lines && e.lines.length)
@@ -2085,13 +2142,13 @@
       else if (n && n.lines && n.lines.length)
         for (const t of n.lines) p.push(t);
       else {
-        d &&
-          d.length &&
+        N &&
+          N.length &&
           p.push(
             i.shift +
-              d
-                .map((t) => "(" + a(t.left) + ") - (" + a(t.right) + ") = 0")
-                .join(" ; "),
+              N.map(
+                (t) => "(" + a(t.left) + ") - (" + a(t.right) + ") = 0",
+              ).join(" ; "),
           );
         const t = y(h);
         t.length &&
@@ -2110,14 +2167,14 @@
         }
         return Object.keys(n).length && e.push(n), e;
       })(y(h).filter((t) => Number.isFinite(t.num)));
-      if (!e && !n && d && d.length && r.length && r.length <= 4) {
-        const e = d.length > 1;
+      if (!e && !n && N && N.length && r.length && r.length <= 4) {
+        const e = N.length > 1;
         for (const n of r) {
           const r = Object.keys(n)
             .map((t) => t + " = " + u(n[t]))
             .join(" , ");
-          for (const o of d) {
-            const i = N(o, n, s);
+          for (const o of N) {
+            const i = d(o, n, s);
             if ((i && p.push(R(r, i, e, o, n, s)), !e && null == t)) {
               const t = q(o, n, s);
               t && p.push(t);
@@ -2128,8 +2185,8 @@
     } else if ("inequality" === o || "ineqSystem" === o) {
       const t = w[0] || "x";
       if ("any" === r) {
-        if (d && 1 === d.length) {
-          const e = d[0];
+        if (N && 1 === N.length) {
+          const e = N[0];
           p.push(
             S([
               "移项，化为标准形式：记 f(" +
@@ -2162,7 +2219,7 @@
             ]),
           );
         }
-        if (ot && ot.complete && d && 1 === w.length) {
+        if (it && it.complete && N && 1 === w.length) {
           const e = (function (t, e, n, r) {
             if (!n || !n.length) return null;
             const o = Math.max(
@@ -2180,18 +2237,18 @@
                 return (
                   (o[e] = n),
                   t.every((t) => {
-                    const e = N(t, o, r);
+                    const e = d(t, o, r);
                     return e && e.ok;
                   })
                 );
               })
             );
-          })(d, w[0], ot.roots, s);
+          })(N, w[0], it.roots, s);
           if (e && e.every(Boolean)) {
-            const e = ot.roots.map((e) => t + " = " + u(e)).join(" , ");
+            const e = it.roots.map((e) => t + " = " + u(e)).join(" , ");
             p.push(
               S([
-                (1 === d.length
+                (1 === N.length
                   ? "以方程 f(" + t + ") = 0 的根为分界点："
                   : "以各约束的临界点为分界点：") +
                   e +
@@ -2200,7 +2257,7 @@
                 "以根为分界点 (Boundaries)：" + e + "。",
               ]),
             );
-            for (const t of x(d, w[0], ot.roots, i, s)) p.push(t);
+            for (const t of x(N, w[0], it.roots, i, s)) p.push(t);
           }
         }
         p.push(
@@ -2223,10 +2280,10 @@
           );
       } else {
         const t = M(h);
-        if (1 === w.length && d && d.length && t.length)
+        if (1 === w.length && N && N.length && t.length)
           if (L) for (const t of L.lines) p.push(t);
-          else for (const e of D(d, w[0], t, h, i, s)) p.push(e);
-        else if (d && d.length > 1) {
+          else for (const e of H(N, w[0], t, h, i, s)) p.push(e);
+        else if (N && N.length > 1) {
           const t = (function (t, e) {
             if (!t || t.length < 2) return null;
             const n = e.slice().sort();
@@ -2296,7 +2353,7 @@
               unit: 1 === i.c,
               strictAxes: l.x.strict || l.y.strict,
             };
-          })(d, w);
+          })(N, w);
           if (t) {
             for (const e of (function (t, e) {
               const n = t.circle.text,
@@ -2606,27 +2663,27 @@
                 ),
                 l
               );
-            })(d, w, h))
+            })(N, w, h))
               p.push(t);
         } else
-          d &&
-            d.length &&
+          N &&
+            N.length &&
             p.push(
               S([
-                "原不等式（组）的约束条件为：" + d.map(F).join(" ; "),
-                "The constraints are: " + d.map(F).join(" ; "),
-                "约束条件 (Constraints)：" + d.map(F).join(" ; "),
+                "原不等式（组）的约束条件为：" + N.map(F).join(" ; "),
+                "The constraints are: " + N.map(F).join(" ; "),
+                "约束条件 (Constraints)：" + N.map(F).join(" ; "),
               ]),
             ),
             p.push(i.union + h);
       }
     } else "error" === o && p.push(i.undef);
-    const st = T(o, r, h, m);
+    const ut = T(o, r, h, m);
     return (
-      st && p.push(st), p.push(i.answer + (g || X(o, r, h, m))), p.join("\n")
+      ut && p.push(ut), p.push(i.answer + (g || _(o, r, h, m))), p.join("\n")
     );
   }
-  function et(t, n, r, o) {
+  function ot(t, n, r, o) {
     const s = String(null == t ? "" : t).trim(),
       i = String(null == n ? "" : n).trim(),
       u = (function (t, e, n) {
@@ -2655,9 +2712,9 @@
       l = e("题目：", "Problem: ", "题目 (Problem)：") + s;
     let c;
     try {
-      c = tt(s, i, r, u, o);
+      c = rt(s, i, r, u, o);
     } catch (t) {
-      if ("empty" === r) c = G(i, "x", u, r, null).join("\n");
+      if ("empty" === r) c = W(i, "x", u, r, null).join("\n");
       else {
         const t = T(u, r, i, null) || "∴ " + i;
         c =
@@ -2667,19 +2724,19 @@
           t +
           "\n" +
           e("答：", "Answer: ", "答 (Answer)：") +
-          X(u, r, i, null);
+          _(u, r, i, null);
       }
     }
     return l + "\n" + c;
   }
-  function nt(t) {
+  function st(t) {
     return /^(?:[?]|[a-df-zA-Z])$/.test(String(null == t ? "" : t).trim());
   }
-  function rt(t) {
+  function it(t) {
     const e = String(null == t ? "" : t).trim();
     return "*" === e || "all" === e.toLowerCase() || "全部" === e;
   }
-  function ot(t) {
+  function ut(t) {
     let e = "",
       n = 0;
     for (; n < t.length; ) {
@@ -2693,7 +2750,7 @@
         for (; o < t.length && r > 0; )
           "(" === t[o] ? r++ : ")" === t[o] && r--, o++;
         if (0 === r) {
-          (e += "|" + ot(t.slice(n + 4, o - 1)) + "|"), (n = o);
+          (e += "|" + ut(t.slice(n + 4, o - 1)) + "|"), (n = o);
           continue;
         }
       }
@@ -2708,14 +2765,14 @@
             c = u;
           for (; c < t.length && l > 0; )
             "(" === t[c] ? l++ : ")" === t[c] && l--, c++;
-          0 === l && ((e += s + ot(t.slice(u, c - 1)) + i), (n = c), (r = !0));
+          0 === l && ((e += s + ut(t.slice(u, c - 1)) + i), (n = c), (r = !0));
           break;
         }
       r || ((e += t[n]), n++);
     }
     return e;
   }
-  const st = new Set([
+  const lt = new Set([
     "∅",
     "{}",
     "ø",
@@ -2727,18 +2784,18 @@
     "no real solution",
     "empty set",
   ]);
-  let it = null,
-    ut = !1,
-    lt = null,
-    ct = null,
-    at = 0;
-  function ft() {
-    (lt = Object.create(null)), (ct = Object.create(null)), (at = 0);
+  let ct = null,
+    at = !1,
+    ft = null,
+    ht = null,
+    pt = 0;
+  function gt() {
+    (ft = Object.create(null)), (ht = Object.create(null)), (pt = 0);
   }
-  function ht(t) {
-    lt || ft();
+  function mt(t) {
+    ft || gt();
     const e = "SCR(" + t + ")";
-    if (ct[e]) return ct[e];
+    if (ht[e]) return ht[e];
     const n =
       "scrv" +
       (function (t) {
@@ -2748,15 +2805,15 @@
             (t = Math.floor(t / 26) - 1);
         } while (t >= 0);
         return e;
-      })(at++);
-    return (ct[e] = n), (lt[n] = e), n;
+      })(pt++);
+    return (ht[e] = n), (ft[n] = e), n;
   }
-  function pt(t) {
-    if ("string" != typeof t || !lt) return t;
+  function bt(t) {
+    if ("string" != typeof t || !ft) return t;
     let e = t;
-    for (const t in lt) {
+    for (const t in ft) {
       if ("?" === t) continue;
-      const n = lt[t],
+      const n = ft[t],
         r = new RegExp("\\b" + t + "\\b", "g");
       e = e.replace(r, (t, r) =>
         r >= 4 && "SCR(" === e.slice(r - 4, r) ? t : n,
@@ -2764,7 +2821,7 @@
     }
     return (e = e.replace(/(\d|\))\*SCR\(/g, "$1SCR(")), e;
   }
-  function gt(e) {
+  function yt(e) {
     return /SCR\s*\(/i.test(e)
       ? e.replace(/(^|[^A-Za-z])SCR\s*\(([^()]*)\)/gi, (e, n, r) => {
           const o = (function (e) {
@@ -2782,7 +2839,7 @@
                   ? r.runtime.getTargetForStage()
                   : null,
               s =
-                it ||
+                ct ||
                 r.editingTarget ||
                 ("function" == typeof r.runtime.getEditingTarget
                   ? r.runtime.getEditingTarget()
@@ -2804,12 +2861,12 @@
             n +
             ("number" == typeof o && Number.isFinite(o)
               ? "(" + String(o) + ")"
-              : ht(String(null == r ? "" : r).trim()))
+              : mt(String(null == r ? "" : r).trim()))
           );
         })
       : e;
   }
-  function mt(t) {
+  function Nt(t) {
     const e = (t, e) =>
         (function (t, e) {
           const n = [];
@@ -2879,7 +2936,7 @@
     for (let t = 0; t < o.length; t++) i.push(o[t], s[t]);
     return i.join(",");
   }
-  function bt(t) {
+  function dt(t) {
     const e = [];
     let n = 0;
     for (; n < t.length; ) {
@@ -2897,7 +2954,7 @@
             }
           if (s > 0) {
             const o = t.slice(r + 1, s),
-              i = mt(o);
+              i = Nt(o);
             if (null !== i) {
               const t = -1 !== o.indexOf("%");
               e.push((t ? "expectcalcp(" : "expectcalc(") + i + ")"),
@@ -2911,7 +2968,7 @@
     }
     return e.join("");
   }
-  function yt(t) {
+  function Mt(t) {
     const e = t,
       n = [];
     let r = 0;
@@ -2933,7 +2990,7 @@
             break;
           }
         if (i > r) {
-          n.push(t + "(" + yt(e.slice(r + 1, i)) + ")"), (r = i + 1);
+          n.push(t + "(" + Mt(e.slice(r + 1, i)) + ")"), (r = i + 1);
           continue;
         }
       }
@@ -2941,8 +2998,8 @@
     }
     return n.join("");
   }
-  function dt(t) {
-    return gt(
+  function xt(t) {
+    return yt(
       (function (t) {
         const e = (t) => !!t && /[0-9a-zA-Zπ∞?.)]/.test(t);
         let n = t;
@@ -3015,8 +3072,8 @@
         }
         return r.join("");
       })(
-        bt(
-          yt(
+        dt(
+          Mt(
             (function (t) {
               return t
                 .replace(/(\d+(?:\.\d+)?)\s*°/g, "($1*π/180)")
@@ -3048,19 +3105,19 @@
       ),
     );
   }
-  function Nt(t) {
+  function vt(t) {
     return (
-      !!Object.prototype.hasOwnProperty.call(Et, t) ||
-      !!Object.prototype.hasOwnProperty.call(kt, t) ||
+      !!Object.prototype.hasOwnProperty.call(wt, t) ||
+      !!Object.prototype.hasOwnProperty.call(Ot, t) ||
       !!(
-        lt &&
+        ft &&
         /^scrv[a-z]+$/.test(t) &&
-        Object.prototype.hasOwnProperty.call(lt, t)
+        Object.prototype.hasOwnProperty.call(ft, t)
       ) ||
-      (t.length > 1 && Object.prototype.hasOwnProperty.call(vt, t))
+      (t.length > 1 && Object.prototype.hasOwnProperty.call(St, t))
     );
   }
-  function Mt(t) {
+  function Et(t) {
     const e = [],
       n = t.length;
     let r = 0;
@@ -3126,7 +3183,7 @@
               )
                 o++;
               const s = t.slice(r, o);
-              if (Nt(s)) e.push({ t: "id", v: s });
+              if (vt(s)) e.push({ t: "id", v: s });
               else for (const t of s) e.push({ t: "id", v: t });
               r = o;
               continue;
@@ -3153,8 +3210,8 @@
         if (s && e(s) && n(i)) {
           ("id" === s.t &&
             "(" === i.t &&
-            (Object.prototype.hasOwnProperty.call(Et, s.v) ||
-              Object.prototype.hasOwnProperty.call(kt, s.v))) ||
+            (Object.prototype.hasOwnProperty.call(wt, s.v) ||
+              Object.prototype.hasOwnProperty.call(Ot, s.v))) ||
             r.push({ t: "*" });
         }
         r.push(i);
@@ -3162,7 +3219,7 @@
       return r;
     })(e);
   }
-  function xt(t) {
+  function kt(t) {
     const e = [];
     for (let n = 0; n < t.length; n++) {
       const r = t[n],
@@ -3176,8 +3233,8 @@
     }
     return e;
   }
-  const vt = { π: Math.PI, pi: Math.PI, e: Math.E, "∞": 1 / 0, inf: 1 / 0 },
-    Et = {
+  const St = { π: Math.PI, pi: Math.PI, e: Math.E, "∞": 1 / 0, inf: 1 / 0 },
+    wt = {
       sqrt: (t) =>
         !Array.isArray(t) || 1 !== t.length || Number.isNaN(t[0])
           ? NaN
@@ -3236,22 +3293,22 @@
         return Math.abs(n - 1) > 1e-9 ? NaN : Number.isFinite(e) ? e : NaN;
       },
       expectcalcp: (t) => {
-        const e = Et.expectcalc(t);
-        return Number.isFinite(e) && (ut = !0), e;
+        const e = wt.expectcalc(t);
+        return Number.isFinite(e) && (at = !0), e;
       },
     },
-    kt = Object.create(null);
-  function St(t) {
+    Ot = Object.create(null);
+  function Tt(t) {
     const e = String(null == t ? "" : t).trim();
     return (
       !!/^[A-Za-z]{1,16}$/.test(e) &&
-      !Object.prototype.hasOwnProperty.call(Et, e) &&
-      !Object.prototype.hasOwnProperty.call(vt, e)
+      !Object.prototype.hasOwnProperty.call(wt, e) &&
+      !Object.prototype.hasOwnProperty.call(St, e)
     );
   }
-  function wt(t, e) {
-    if (Object.prototype.hasOwnProperty.call(Et, t)) return Et[t];
-    const n = (e && e.funcs && e.funcs[t]) || kt[t];
+  function At(t, e) {
+    if (Object.prototype.hasOwnProperty.call(wt, t)) return wt[t];
+    const n = (e && e.funcs && e.funcs[t]) || Ot[t];
     return n
       ? (function (t, e) {
           return function (n) {
@@ -3267,7 +3324,7 @@
               (o.unknowns = s),
               (o.__ufDepth = r);
             try {
-              i = Fe(t.body, o);
+              i = Be(t.body, o);
             } catch (t) {
               return NaN;
             }
@@ -3276,10 +3333,10 @@
         })(n, e)
       : null;
   }
-  function Ot(t, e) {
+  function Rt(t, e) {
     return t + "(" + e.params.join(",") + ")=" + e.body;
   }
-  function Tt(t, e) {
+  function qt(t, e) {
     let n = 0;
     const r = () => t[n],
       o = () => t[n++];
@@ -3333,11 +3390,11 @@
                     for (; r() && "," === r().t; ) o(), n.push(s());
                     const i = o();
                     if (!i || ")" !== i.t) throw new Error("missing ) in " + t);
-                    const u = wt(t, e);
+                    const u = At(t, e);
                     if (!u) throw new Error("unknown function: " + t);
                     return u(n);
                   }
-                  if (Object.prototype.hasOwnProperty.call(vt, t)) return vt[t];
+                  if (Object.prototype.hasOwnProperty.call(St, t)) return St[t];
                   if (
                     e &&
                     e.unknowns &&
@@ -3358,23 +3415,23 @@
     if (n < t.length) throw new Error("trailing tokens");
     return l;
   }
-  function At(t) {
+  function Ft(t) {
     return Number.isFinite(t) && !Number.isInteger(t)
       ? Math.round(1e12 * t) / 1e12
       : t;
   }
-  function Rt(t, e) {
+  function jt(t, e) {
     return t === e || Math.abs(t - e) < 1e-9;
   }
-  function qt(t, e) {
+  function Pt(t, e) {
     return (
-      !Object.prototype.hasOwnProperty.call(Et, t) &&
-      !Object.prototype.hasOwnProperty.call(kt, t) &&
-      !Object.prototype.hasOwnProperty.call(vt, t) &&
+      !Object.prototype.hasOwnProperty.call(wt, t) &&
+      !Object.prototype.hasOwnProperty.call(Ot, t) &&
+      !Object.prototype.hasOwnProperty.call(St, t) &&
       !(e && e.unknowns && Object.prototype.hasOwnProperty.call(e.unknowns, t))
     );
   }
-  function Ft(t) {
+  function Bt(t) {
     const e = ["<", ">", "<=", ">=", "!=", "="],
       n = [];
     let r = 0,
@@ -3405,7 +3462,7 @@
     }
     return s;
   }
-  function jt(t, e) {
+  function Ut(t, e) {
     const n = [],
       r = new Set(),
       o = (t) => {
@@ -3413,44 +3470,44 @@
       };
     for (const n of t)
       for (const t of n.left.concat(n.right))
-        "?" === t.t ? o("?") : "id" === t.t && qt(t.v, e) && o(t.v);
+        "?" === t.t ? o("?") : "id" === t.t && Pt(t.v, e) && o(t.v);
     return n;
   }
-  function Pt(t) {
+  function It(t) {
     return { terms: [{ c: t, v: {} }] };
   }
-  function Bt(t) {
+  function Ct(t) {
     const e = {};
     return (e[t] = 1), { terms: [{ c: 1, v: e }] };
   }
-  function Ut(t) {
+  function Vt(t) {
     return t.terms.every((t) => 0 === Object.keys(t.v).length);
   }
-  function It(t) {
+  function zt(t) {
     return t.terms.reduce((t, e) => t + e.c, 0);
   }
-  function Ct(t) {
+  function Lt(t) {
     let e = 0;
     for (const n in t) e += t[n];
     return e;
   }
-  function Vt(t) {
+  function $t(t) {
     const e = Object.keys(t).sort();
     return 0 === e.length
       ? ""
       : e.map((e) => e + (1 === t[e] ? "" : "^" + t[e])).join("*");
   }
-  function zt(t, e) {
+  function Zt(t, e) {
     const n = {};
     for (const e in t) n[e] = (n[e] || 0) + t[e];
     for (const t in e) n[t] = (n[t] || 0) + e[t];
     return n;
   }
-  function Lt(t) {
+  function Dt(t) {
     const e = new Map();
     for (const n of t) {
       if (0 === n.c) continue;
-      const t = Vt(n.v),
+      const t = $t(n.v),
         r = e.get(t);
       void 0 === r ? e.set(t, { c: n.c, v: n.v }) : (r.c += n.c);
     }
@@ -3458,22 +3515,22 @@
     for (const t of e.values()) 0 !== t.c && n.push(t);
     return n;
   }
-  function Zt(t, e) {
-    return { terms: Lt(t.terms.concat(e.terms)) };
+  function Xt(t, e) {
+    return { terms: Dt(t.terms.concat(e.terms)) };
   }
-  function $t(t) {
+  function Gt(t) {
     return { terms: t.terms.map((t) => ({ c: -t.c, v: t.v })) };
   }
-  function Dt(t, e) {
-    return Zt(t, $t(e));
+  function Ht(t, e) {
+    return Xt(t, Gt(e));
   }
-  function Xt(t, e) {
+  function _t(t, e) {
     const n = [];
     for (const r of t.terms)
-      for (const t of e.terms) n.push({ c: r.c * t.c, v: zt(r.v, t.v) });
-    return { terms: Lt(n) };
+      for (const t of e.terms) n.push({ c: r.c * t.c, v: Zt(r.v, t.v) });
+    return { terms: Dt(n) };
   }
-  function Gt(t, e, n, r) {
+  function Wt(t, e, n, r) {
     let o = 0;
     const s = () => t[o],
       i = () => t[o++];
@@ -3482,7 +3539,7 @@
       for (; s() && ("+" === s().t || "-" === s().t); ) {
         const e = i().t,
           n = l();
-        t = "+" === e ? Zt(t, n) : Dt(t, n);
+        t = "+" === e ? Xt(t, n) : Ht(t, n);
       }
       return t;
     }
@@ -3491,12 +3548,12 @@
       for (; s() && ("*" === s().t || "/" === s().t); ) {
         const e = i().t,
           n = c();
-        if ("*" === e) t = Xt(t, n);
+        if ("*" === e) t = _t(t, n);
         else {
-          if (!Ut(n)) throw new Error("not a polynomial: divide by variable");
-          const e = It(n);
+          if (!Vt(n)) throw new Error("not a polynomial: divide by variable");
+          const e = zt(n);
           if (0 === e) throw new Error("divide by zero");
-          t = { terms: Lt(t.terms.map((t) => ({ c: t.c / e, v: t.v }))) };
+          t = { terms: Dt(t.terms.map((t) => ({ c: t.c / e, v: t.v }))) };
         }
       }
       return t;
@@ -3505,7 +3562,7 @@
       const t = s();
       if (!t) throw new Error("unexpected end");
       return "u-" === t.t
-        ? (i(), $t(c()))
+        ? (i(), Gt(c()))
         : "+" === t.t
           ? (i(), c())
           : (function () {
@@ -3528,41 +3585,41 @@
                     for (; s() && "," === s().t; ) i(), o.push(u());
                     const l = i();
                     if (!l || ")" !== l.t) throw new Error("missing ) in " + t);
-                    const c = wt(t, e);
+                    const c = At(t, e);
                     if (!c) throw new Error("unknown function: " + t);
-                    if (o.every(Ut)) return Pt(c(o.map(It)));
+                    if (o.every(Vt)) return It(c(o.map(zt)));
                     if (r) {
-                      return Bt(
-                        t + "(" + o.map((t) => Ht(t, n)).join(",") + ")",
+                      return Ct(
+                        t + "(" + o.map((t) => Yt(t, n)).join(",") + ")",
                       );
                     }
                     throw new Error("not a polynomial: function of variable");
                   }
                   return !n || ("π" !== t && "pi" !== t)
-                    ? Object.prototype.hasOwnProperty.call(vt, t)
-                      ? Pt(vt[t])
+                    ? Object.prototype.hasOwnProperty.call(St, t)
+                      ? It(St[t])
                       : e &&
                           e.unknowns &&
                           Object.prototype.hasOwnProperty.call(e.unknowns, t)
-                        ? Pt(Number(e.unknowns[t]))
-                        : Bt(t)
-                    : Bt("π");
+                        ? It(Number(e.unknowns[t]))
+                        : Ct(t)
+                    : Ct("π");
                 }
-                if ("num" === t.t) return i(), Pt(t.v);
+                if ("num" === t.t) return i(), It(t.v);
                 throw new Error("unexpected token: " + t.t);
               })();
               if (s() && "^" === s().t) {
                 i();
                 const e = c();
-                if (!Ut(e) || !Number.isInteger(It(e)) || It(e) < 0)
+                if (!Vt(e) || !Number.isInteger(zt(e)) || zt(e) < 0)
                   throw new Error("not a polynomial: non-integer power");
                 return (function (t, e) {
                   if (!Number.isInteger(e) || e < 0)
                     throw new Error("non-integer power");
-                  let n = Pt(1);
-                  for (let r = 0; r < e; r++) n = Xt(n, t);
+                  let n = It(1);
+                  for (let r = 0; r < e; r++) n = _t(n, t);
                   return n;
-                })(t, It(e));
+                })(t, zt(e));
               }
               return t;
             })();
@@ -3570,15 +3627,15 @@
     if (0 === t.length) throw new Error("empty expression");
     return u();
   }
-  function Ht(t, e) {
-    let n = Lt(t.terms);
+  function Yt(t, e) {
+    let n = Dt(t.terms);
     if (0 === n.length) return "0";
     n.sort((t, e) => {
-      const n = Ct(t.v),
-        r = Ct(e.v);
+      const n = Lt(t.v),
+        r = Lt(e.v);
       if (n !== r) return r - n;
-      const o = Vt(t.v),
-        s = Vt(e.v);
+      const o = $t(t.v),
+        s = $t(e.v);
       return o < s ? 1 : o > s ? -1 : 0;
     });
     const r = [];
@@ -3590,24 +3647,24 @@
         let u;
         if (e && 1 === i.length && "π" === i[0] && 1 === t.v["π"])
           u = (function (t) {
-            if (!Number.isFinite(t)) return _t(t) + "*π";
+            if (!Number.isFinite(t)) return Kt(t) + "*π";
             if (t < 1e-12) return "0";
-            const e = Ae(t, 1e-8) || { p: Math.round(1e12 * t) / 1e12, q: 1 },
+            const e = Fe(t, 1e-8) || { p: Math.round(1e12 * t) / 1e12, q: 1 },
               { p: n, q: r } = e;
             return 1 === r
               ? 1 === n
                 ? "π"
-                : _t(n) + "π"
+                : Kt(n) + "π"
               : 1 === n
                 ? "π/" + r
                 : n + "π/" + r;
           })(s);
-        else if (0 === i.length) u = _t(s);
+        else if (0 === i.length) u = Kt(s);
         else {
           const e = i
             .map((e) => e + (1 === t.v[e] ? "" : "^" + t.v[e]))
             .join("*");
-          u = 1 === s ? e : _t(s) + "*" + e;
+          u = 1 === s ? e : Kt(s) + "*" + e;
         }
         const l = 0 === n ? (o ? "-" : "") : o ? " - " : " + ";
         r.push(l + u);
@@ -3615,11 +3672,11 @@
       r.join("")
     );
   }
-  function _t(t) {
-    return Number.isFinite(t) ? String(At(t)) : String(t);
+  function Kt(t) {
+    return Number.isFinite(t) ? String(Ft(t)) : String(t);
   }
-  function Wt(t, e, n, r) {
-    return Tt(
+  function Qt(t, e, n, r) {
+    return qt(
       t.map((t) =>
         "?" === r
           ? "?" === t.t
@@ -3632,7 +3689,7 @@
       n,
     );
   }
-  function Yt(t, e) {
+  function Jt(t, e) {
     let n = e;
     for (let e = 0; e < 300; e++) {
       const e = t(n);
@@ -3646,7 +3703,7 @@
     const r = t(n);
     return null != r && Math.abs(r) < 1e-10 ? n : null;
   }
-  function Kt(t) {
+  function te(t) {
     const e = -1e6;
     let n = e,
       r = t(e);
@@ -3674,14 +3731,14 @@
     }
     return null;
   }
-  function Qt(t) {
+  function ee(t) {
     if (!Number.isFinite(t)) return t;
     if (Math.abs(t) < 1e-6) return 0;
     const e = Math.round(t);
     return Math.abs(t - e) < 1e-6 ? e : t;
   }
-  function Jt(t, e, n) {
-    return Tt(
+  function ne(t, e, n) {
+    return qt(
       t.map((t) =>
         "?" === t.t
           ? Object.prototype.hasOwnProperty.call(e, "?")
@@ -3694,14 +3751,14 @@
       n,
     );
   }
-  function te(t, e, n, r) {
+  function re(t, e, n, r) {
     const o = {};
     for (let t = 0; t < e.length; t++) o[e[t]] = n[t];
     const s = [];
     for (const e of t)
       try {
-        const t = Jt(e.left, o, r),
-          n = Jt(e.right, o, r);
+        const t = ne(e.left, o, r),
+          n = ne(e.right, o, r);
         if (!Number.isFinite(t) || !Number.isFinite(n)) return null;
         s.push(t - n);
       } catch (t) {
@@ -3709,7 +3766,7 @@
       }
     return s;
   }
-  function ee(t, e) {
+  function oe(t, e) {
     const n = e.length,
       r = t.map((t, n) => t.slice().concat(e[n]));
     for (let t = 0; t < n; t++) {
@@ -3732,12 +3789,12 @@
     }
     return r.map((t) => t[n]);
   }
-  function ne(t, e, n, r) {
+  function se(t, e, n, r) {
     let o = r.slice();
     const s = e.length,
       i = 1e-6;
     for (let r = 0; r < 300; r++) {
-      const r = te(t, e, o, n);
+      const r = re(t, e, o, n);
       if (null == r) return null;
       let u = Math.sqrt(r.reduce((t, e) => t + e * e, 0));
       if (u < 1e-13) return o;
@@ -3749,14 +3806,14 @@
           s[l] += i;
           const c = o.slice();
           c[l] -= i;
-          const a = te(t, e, s, n),
-            f = te(t, e, c, n);
+          const a = re(t, e, s, n),
+            f = re(t, e, c, n);
           if (null == a || null == f) return null;
           r.push((a[u] - f[u]) / (2 * i));
         }
         l.push(r);
       }
-      const c = ee(
+      const c = oe(
         l,
         r.map((t) => -t),
       );
@@ -3764,7 +3821,7 @@
       let a = 1,
         f = 0,
         h = o.map((t, e) => t + a * c[e]),
-        p = te(t, e, h, n);
+        p = re(t, e, h, n);
       for (
         ;
         null != p && Math.sqrt(p.reduce((t, e) => t + e * e, 0)) > u && f < 25;
@@ -3772,17 +3829,17 @@
       )
         (a *= 0.5),
           (h = o.map((t, e) => t + a * c[e])),
-          (p = te(t, e, h, n)),
+          (p = re(t, e, h, n)),
           f++;
       if (null == p || !h.every(Number.isFinite)) return null;
       o = h;
     }
-    const u = te(t, e, o, n);
+    const u = re(t, e, o, n);
     return null != u && Math.sqrt(u.reduce((t, e) => t + e * e, 0)) < 1e-10
       ? o
       : null;
   }
-  function re(t, e, n) {
+  function ie(t, e, n) {
     const r = (function (t) {
         const e = [-10, -1, -0.5, 0.5, 1, 10];
         if (t <= 3) {
@@ -3804,9 +3861,9 @@
       })(e.length),
       o = [];
     for (const s of r) {
-      const r = ne(t, e, n, s);
+      const r = se(t, e, n, s);
       if (null == r) continue;
-      const i = te(t, e, r, n);
+      const i = re(t, e, r, n);
       null == i ||
         Math.sqrt(i.reduce((t, e) => t + e * e, 0)) >= 1e-6 ||
         o.some((t) => t.every((t, e) => Math.abs(t - r[e]) < 1e-6)) ||
@@ -3816,20 +3873,20 @@
       ? null
       : o.map((t, n) =>
           (function (t, e, n) {
-            return t.map((t, r) => t + (n || "") + "=" + At(e[r])).join(",");
-          })(e, t.map(Qt), o.length > 1 ? m(n + 1) : ""),
+            return t.map((t, r) => t + (n || "") + "=" + Ft(e[r])).join(",");
+          })(e, t.map(ee), o.length > 1 ? m(n + 1) : ""),
         );
   }
-  function oe(t) {
+  function ue(t) {
     return t.some(
       (t) => "id" === t.t && ("sin" === t.v || "cos" === t.v || "tan" === t.v),
     );
   }
-  function se(t, e, n, r) {
+  function le(t, e, n, r) {
     const o = (o) => {
         try {
-          const s = Wt(t, o, n, r),
-            i = Wt(e, o, n, r);
+          const s = Qt(t, o, n, r),
+            i = Qt(e, o, n, r);
           return Number.isFinite(s) && Number.isFinite(i) ? s - i : NaN;
         } catch (t) {
           return NaN;
@@ -3838,10 +3895,10 @@
       s = [],
       i = [-1e4, -100, -10, -1, -0.5, -0.1, 0.1, 0.5, 1, 10, 100, 1e4];
     for (const t of i) {
-      const e = Yt(o, t);
+      const e = Jt(o, t);
       null != e && s.push(e);
     }
-    const u = Kt(o);
+    const u = te(o);
     null != u && s.push(u);
     const l = s.filter((t) => Number.isFinite(t) && Math.abs(o(t)) < 1e-6);
     if (0 === l.length) return [];
@@ -3849,18 +3906,18 @@
     for (const t of l) c.some((e) => Math.abs(e - t) < 1e-6) || c.push(t);
     return c.sort((t, e) => t - e), c;
   }
-  function ie(t) {
-    return String(At(Qt(t)));
+  function ce(t) {
+    return String(Ft(ee(t)));
   }
-  function ue(t, e, n, o, s) {
+  function ae(t, e, n, o, s) {
     if (t === -1 / 0 && e === 1 / 0) return s + r;
-    if (t === -1 / 0) return s + " " + (o ? "≤" : "<") + " " + ie(e);
-    if (e === 1 / 0) return s + " " + (n ? "≥" : ">") + " " + ie(t);
+    if (t === -1 / 0) return s + " " + (o ? "≤" : "<") + " " + ce(e);
+    if (e === 1 / 0) return s + " " + (n ? "≥" : ">") + " " + ce(t);
     const i = n ? "≤" : "<",
       u = o ? "≤" : "<";
-    return ie(t) + " " + i + " " + s + " " + u + " " + ie(e);
+    return ce(t) + " " + i + " " + s + " " + u + " " + ce(e);
   }
-  function le(t, e) {
+  function fe(t, e) {
     const n = 1e-5;
     switch (t) {
       case ">":
@@ -3879,23 +3936,23 @@
         return !1;
     }
   }
-  function ce(t, e, r) {
-    for (const e of t) if (oe(e.left) || oe(e.right)) return null;
+  function he(t, e, r) {
+    for (const e of t) if (ue(e.left) || ue(e.right)) return null;
     const o = t.map((t) => (n) => {
         try {
-          const o = Wt(t.left, n, e, r),
-            s = Wt(t.right, n, e, r);
+          const o = Qt(t.left, n, e, r),
+            s = Qt(t.right, n, e, r);
           return Number.isNaN(o) || Number.isNaN(s) ? NaN : o - s;
         } catch (t) {
           return NaN;
         }
       }),
       s = (e) => {
-        for (let n = 0; n < t.length; n++) if (!le(t[n].op, o[n](e))) return !1;
+        for (let n = 0; n < t.length; n++) if (!fe(t[n].op, o[n](e))) return !1;
         return !0;
       };
     let i = [];
-    for (const n of t) i = i.concat(se(n.left, n.right, e, r));
+    for (const n of t) i = i.concat(le(n.left, n.right, e, r));
     (function (t) {
       for (const e of t)
         for (const t of e.left.concat(e.right)) {
@@ -3966,7 +4023,7 @@
       i.sort((t, e) => t - e);
     const u = [];
     for (const t of i) {
-      const e = Qt(t);
+      const e = ee(t);
       u.some((t) => Math.abs(t - e) < 1e-6) || u.push(e);
     }
     i = u;
@@ -4009,17 +4066,17 @@
       !f[t] || a[t - 1] || a[t] || g.push(i[t - 1]);
     const m = [];
     for (const t of h)
-      m.push({ pos: t.a, str: ue(t.a, t.b, t.aIncl, t.bIncl, r) });
-    for (const t of g) m.push({ pos: t, str: r + " = " + ie(t) });
+      m.push({ pos: t.a, str: ae(t.a, t.b, t.aIncl, t.bIncl, r) });
+    for (const t of g) m.push({ pos: t, str: r + " = " + ce(t) });
     return (
       m.sort((t, e) => (t.pos < e.pos ? -1 : t.pos > e.pos ? 1 : 0)),
       0 === m.length ? n : m.map((t) => t.str).join(" ∨ ")
     );
   }
-  function ae(t, e) {
-    return { terms: Lt(t.terms.map((t) => ({ c: t.c * e, v: t.v }))) };
+  function pe(t, e) {
+    return { terms: Dt(t.terms.map((t) => ({ c: t.c * e, v: t.v }))) };
   }
-  function fe(t, e) {
+  function ge(t, e) {
     const n = (function (t, e) {
       let n = 0;
       for (const r of t.terms) {
@@ -4039,10 +4096,10 @@
     const r = Math.sqrt(n);
     return "sqrt" === t.k ? r : -r;
   }
-  function he(t) {
+  function me(t) {
     return "poly" === t.k ? t.p : null;
   }
-  function pe(t, e) {
+  function be(t, e) {
     const n = [],
       r = [],
       o = [];
@@ -4058,112 +4115,112 @@
         o.push(u);
       }
     }
-    const s = { terms: Lt(n) };
+    const s = { terms: Dt(n) };
     if (o.length) {
       if (r.length) return null;
-      const t = { terms: Lt(o) };
-      if (!Ut(t)) return null;
-      const e = It(t);
+      const t = { terms: Dt(o) };
+      if (!Vt(t)) return null;
+      const e = zt(t);
       return e > 0 ? { deg: 2, a: e, C: s } : null;
     }
     if (r.length) {
-      const t = { terms: Lt(r) };
-      if (!Ut(t)) return null;
-      const e = It(t);
+      const t = { terms: Dt(r) };
+      if (!Vt(t)) return null;
+      const e = zt(t);
       return 0 === e ? { deg: 0, a: 0, C: s } : { deg: 1, a: e, C: s };
     }
     return { deg: 0, a: 0, C: s };
   }
-  function ge(t, e) {
+  function ye(t, e) {
     const n = [],
       r = [];
     for (const o of t) {
-      const t = pe(o.P, e);
+      const t = be(o.P, e);
       if (!t || 0 === t.deg) {
         if (t) continue;
         return null;
       }
       const s = o.strict;
       if (1 === t.deg) {
-        const e = { k: "poly", p: ae(t.C, -1 / t.a), strict: s };
+        const e = { k: "poly", p: pe(t.C, -1 / t.a), strict: s };
         t.a > 0 ? r.push(e) : n.push(e);
       } else {
-        const e = ae(t.C, -1 / t.a);
+        const e = pe(t.C, -1 / t.a);
         r.push({ k: "sqrt", p: e, strict: s }),
           n.push({ k: "negsqrt", p: e, strict: s });
       }
     }
     return { lo: n, hi: r };
   }
-  function me(t, e) {
+  function Ne(t, e) {
     const n = [],
       r = [],
       o = [],
       s = [];
     for (const i of t) {
-      const t = pe(i.P, e);
+      const t = be(i.P, e);
       if (!t) return null;
       if (0 !== t.deg)
         if (1 === t.deg) {
-          const e = { k: "poly", p: ae(t.C, -1 / t.a), strict: i.strict };
+          const e = { k: "poly", p: pe(t.C, -1 / t.a), strict: i.strict };
           t.a > 0 ? o.push(e) : r.push(e);
-        } else s.push({ p: ae(t.C, -1 / t.a), strict: i.strict });
+        } else s.push({ p: pe(t.C, -1 / t.a), strict: i.strict });
       else n.push(i);
     }
     const i = [],
       u = (t, e) => i.push({ P: t, strict: !!e });
-    for (const t of s) u($t(t.p), t.strict);
+    for (const t of s) u(Gt(t.p), t.strict);
     for (const t of r)
       for (const e of o) {
-        const n = he(t),
-          r = he(e);
-        n && r && u(Dt(n, r), t.strict || e.strict);
+        const n = me(t),
+          r = me(e);
+        n && r && u(Ht(n, r), t.strict || e.strict);
       }
     for (const t of r) {
-      const e = he(t);
-      if (!e || !Ut(e)) continue;
-      const n = It(e);
+      const e = me(t);
+      if (!e || !Vt(e)) continue;
+      const n = zt(e);
       if (!(n < 0))
-        for (const e of s) u(Dt(Pt(n * n), e.p), t.strict || e.strict);
+        for (const e of s) u(Ht(It(n * n), e.p), t.strict || e.strict);
     }
     return n.concat(i);
   }
-  function be(t, e) {
+  function de(t, e) {
     let n = t;
     for (const t of e) {
-      const e = me(n, t);
+      const e = Ne(n, t);
       if (!e) return null;
       n = e;
     }
     return n;
   }
-  function ye(t, e) {
+  function Me(t, e) {
     for (const n of t)
       for (const t of n.p.terms) for (const n in t.v) if (!e.has(n)) return !1;
     return !0;
   }
-  function de(t, e) {
+  function xe(t, e) {
     let n = -1 / 0,
       r = 1 / 0,
       o = !1,
       s = !1;
     for (const r of t.allLo) {
-      const t = fe(r, e);
+      const t = ge(r, e);
       if (!Number.isFinite(t)) return null;
       t > n && ((n = t), (o = !!r.strict));
     }
     for (const n of t.allHi) {
-      const t = fe(n, e);
+      const t = ge(n, e);
       if (!Number.isFinite(t)) return null;
       t < r && ((r = t), (s = !!n.strict));
     }
     return { lo: n, hi: r, loS: o, hiS: s };
   }
-  function Ne(t, e, n) {
+  function ve(t, e, n) {
     const r = new Set(),
       o = [];
     for (const e of t) {
-      const t = xe(e) + "|" + !!e.strict;
+      const t = ke(e) + "|" + !!e.strict;
       r.has(t) || (r.add(t), o.push(e));
     }
     if (0 === (t = o).length) return { ok: !0, expr: null };
@@ -4173,7 +4230,7 @@
     for (const t of n) {
       const e = [];
       for (const n of i) {
-        const r = de(t, n);
+        const r = xe(t, n);
         if (!r) continue;
         let o = Number.isFinite(r.lo) ? Math.max(r.lo, -6) : -6,
           i = Number.isFinite(r.hi) ? Math.min(r.hi, 6) : 6;
@@ -4192,12 +4249,12 @@
       let r = !0,
         o = 0;
       for (const s of i) {
-        const i = fe(n, s);
+        const i = ge(n, s);
         if (Number.isFinite(i)) {
           o++;
           for (const o of t) {
             if (o === n) continue;
-            const t = fe(o, s);
+            const t = ge(o, s);
             if (Number.isFinite(t) && (e ? i < t - 1e-9 : i > t + 1e-9)) {
               r = !1;
               break;
@@ -4210,42 +4267,42 @@
     }
     return 1 === l && u ? { ok: !0, expr: u } : { ok: !1 };
   }
-  function Me(t) {
-    const e = Lt(t.terms),
+  function Ee(t) {
+    const e = Dt(t.terms),
       n = { terms: e.filter((t) => Object.keys(t.v).length > 0) },
       r = e
         .filter((t) => 0 === Object.keys(t.v).length)
         .reduce((t, e) => t + e.c, 0),
-      o = Ht(n);
+      o = Yt(n);
     return "0" === o
-      ? _t(r)
+      ? Kt(r)
       : 0 === r
         ? o
         : "-" === o.charAt(0)
-          ? _t(r) + " - " + o.slice(1).trim()
-          : _t(r) + " + " + o;
+          ? Kt(r) + " - " + o.slice(1).trim()
+          : Kt(r) + " + " + o;
   }
-  function xe(t) {
-    if ("poly" === t.k) return Me(t.p);
-    if (Ut(t.p)) {
-      const e = It(t.p);
+  function ke(t) {
+    if ("poly" === t.k) return Ee(t.p);
+    if (Vt(t.p)) {
+      const e = zt(t.p);
       if (e >= 0) {
         const n = Math.sqrt(e),
-          r = Number.isInteger(n) ? String(n) : String(At(n));
+          r = Number.isInteger(n) ? String(n) : String(Ft(n));
         return ("negsqrt" === t.k && 0 !== n ? "-" : "") + r;
       }
     }
-    return ("negsqrt" === t.k ? "-" : "") + "sqrt(" + Me(t.p) + ")";
+    return ("negsqrt" === t.k ? "-" : "") + "sqrt(" + Ee(t.p) + ")";
   }
-  function ve(t) {
-    if (!Ut(t.p)) return null;
-    const e = It(t.p);
+  function Se(t) {
+    if (!Vt(t.p)) return null;
+    const e = zt(t.p);
     if ("poly" === t.k) return e;
     if (e < 0) return null;
     const n = Math.sqrt(e);
     return "sqrt" === t.k ? n : -n;
   }
-  function Ee(t, e, n) {
+  function we(t, e, n) {
     const r = [];
     for (const o of t.terms) {
       let t = o.c;
@@ -4254,14 +4311,14 @@
         r === e ? (t *= Math.pow(n, o.v[r])) : (s[r] = o.v[r]);
       r.push({ c: t, v: s });
     }
-    return { terms: Lt(r) };
+    return { terms: Dt(r) };
   }
-  function ke(t, e) {
+  function Oe(t, e) {
     let n = t.p;
-    for (const t in e) n = Ee(n, t, e[t]);
+    for (const t in e) n = we(n, t, e[t]);
     return { k: t.k, p: n, strict: t.strict };
   }
-  function Se(t, e, n) {
+  function Te(t, e, n) {
     const r = e.length;
     if (r < 2 || r > 4) return null;
     const s = [];
@@ -4271,7 +4328,7 @@
           if (r.length > 2) return null;
           const s = [];
           for (let o = 0; o < 1 << r.length; o++) {
-            const i = we(
+            const i = Ae(
               t.map(function (t, e) {
                 const n = r.indexOf(e);
                 return n < 0
@@ -4310,9 +4367,9 @@
             return r.join(o);
           })(s, e);
         })(t, e, n, s)
-      : we(t, e, n);
+      : Ae(t, e, n);
   }
-  function we(t, e, n) {
+  function Ae(t, e, n) {
     const s = e.length,
       i = (function (t, e) {
         const n = {},
@@ -4380,26 +4437,26 @@
         for (const r of t) {
           let t, o;
           try {
-            (t = Gt(r.left, e)), (o = Gt(r.right, e));
+            (t = Wt(r.left, e)), (o = Wt(r.right, e));
           } catch (t) {
             return null;
           }
-          const s = Dt(t, o);
+          const s = Ht(t, o);
           switch (r.op) {
             case "<=":
               n.push({ P: s, strict: !1 });
               break;
             case ">=":
-              n.push({ P: $t(s), strict: !1 });
+              n.push({ P: Gt(s), strict: !1 });
               break;
             case "<":
               n.push({ P: s, strict: !0 });
               break;
             case ">":
-              n.push({ P: $t(s), strict: !0 });
+              n.push({ P: Gt(s), strict: !0 });
               break;
             case "=":
-              n.push({ P: s, strict: !1 }, { P: $t(s), strict: !1 });
+              n.push({ P: s, strict: !1 }, { P: Gt(s), strict: !1 });
               break;
             default:
               return null;
@@ -4410,14 +4467,14 @@
     if (!u) return null;
     const l = [];
     for (let t = 0; t < s; t++) {
-      const n = be(u, e.slice(t + 1));
+      const n = de(u, e.slice(t + 1));
       if (!n) return null;
-      const r = ge(n, e[t]);
+      const r = ye(n, e[t]);
       if (!r) return null;
       const o = new Set(e.slice(0, t));
-      if (!ye(r.lo.concat(r.hi), o)) return null;
-      const s = Ne(r.lo, !0, l),
-        i = Ne(r.hi, !1, l);
+      if (!Me(r.lo.concat(r.hi), o)) return null;
+      const s = ve(r.lo, !0, l),
+        i = ve(r.hi, !1, l);
       if (!s.ok || !i.ok) return null;
       l.push({ name: e[t], lo: s.expr, hi: i.expr, allLo: r.lo, allHi: r.hi });
     }
@@ -4449,7 +4506,7 @@
           for (const n of t) {
             let t, o;
             try {
-              (t = Jt(n.left, e, r)), (o = Jt(n.right, e, r));
+              (t = ne(n.left, e, r)), (o = ne(n.right, e, r));
             } catch (t) {
               return !1;
             }
@@ -4459,7 +4516,7 @@
         },
         c = (t) => {
           for (const e of n) {
-            const n = de(e, t);
+            const n = xe(e, t);
             if (!n) return !1;
             const r = t[e.name];
             if (n.loS ? !(r > n.lo + i) : !(r >= n.lo - i)) return !1;
@@ -4475,7 +4532,7 @@
       for (let t = 0; t < 1200; t++) {
         const t = {};
         for (const e of n) {
-          const n = de(e, t);
+          const n = xe(e, t);
           if (!n) return !1;
           const r = Math.max(n.lo, -6),
             o = Math.min(n.hi, 6);
@@ -4490,17 +4547,17 @@
           const e = [],
             n = {};
           for (const o of t) {
-            const t = o.lo ? ke(o.lo, n) : null,
-              s = o.hi ? ke(o.hi, n) : null;
+            const t = o.lo ? Oe(o.lo, n) : null,
+              s = o.hi ? Oe(o.hi, n) : null;
             if (!t && !s) {
               e.push(o.name + r);
               continue;
             }
-            const i = t ? xe(t) : null,
-              u = s ? xe(s) : null;
+            const i = t ? ke(t) : null,
+              u = s ? ke(s) : null;
             if (t && s && i === u && !t.strict && !s.strict) {
               e.push(o.name + " = " + i);
-              const r = ve(t);
+              const r = Se(t);
               null !== r && (n[o.name] = r);
               continue;
             }
@@ -4515,8 +4572,8 @@
               : t
                 ? e.push(o.name + (t.strict ? " > " : " ≥ ") + i)
                 : e.push(o.name + (s.strict ? " < " : " ≤ ") + u);
-            const l = t ? ve(t) : null,
-              c = s ? ve(s) : null;
+            const l = t ? Se(t) : null,
+              c = s ? Se(s) : null;
             null !== l &&
               null !== c &&
               Math.abs(l - c) < 1e-12 &&
@@ -4526,7 +4583,7 @@
         })(l)
       : null;
   }
-  function Oe(t) {
+  function Re(t) {
     if (!t || t.length < 3) return null;
     if ("id" !== t[0].t) return null;
     const e = t[0].v;
@@ -4543,14 +4600,14 @@
       }
     return r !== t.length - 1 ? null : { fn: e, inner: t.slice(2, r) };
   }
-  function Te(t, e) {
+  function qe(t, e) {
     for (const n of t) {
       if ("?" === n.t) return !1;
-      if ("id" === n.t && qt(n.v, e)) return !1;
+      if ("id" === n.t && Pt(n.v, e)) return !1;
     }
     return !0;
   }
-  function Ae(t, e) {
+  function Fe(t, e) {
     for (let n = 1; n <= 16; n++) {
       const r = Math.round(t * n);
       if (0 !== r) {
@@ -4559,14 +4616,14 @@
     }
     return null;
   }
-  function Re(t) {
+  function je(t) {
     if (!Number.isFinite(t)) return String(t);
     if (Math.abs(t) < 1e-12) return "0";
     const e = t / Math.PI,
       n = Math.round(e);
     if (Math.abs(e - n) < 1e-9)
       return 0 === n ? "0" : 1 === n ? "π" : -1 === n ? "-π" : n + "π";
-    const r = Ae(e, 1e-9);
+    const r = Fe(e, 1e-9);
     if (r) {
       const { p: t, q: e } = r;
       return 1 === e
@@ -4581,24 +4638,24 @@
             ? "-π/" + e
             : t + "π/" + e;
     }
-    return String(At(t));
+    return String(Ft(t));
   }
-  function qe(t, e, n, r) {
+  function Pe(t, e, n, r) {
     let o = null,
       s = null,
       i = null;
-    const u = Oe(t),
-      l = Te(e, n);
+    const u = Re(t),
+      l = qe(e, n);
     if (u && l) (o = u.fn), (s = u.inner), (i = e);
     else {
-      const r = Oe(e),
-        u = Te(t, n);
+      const r = Re(e),
+        u = qe(t, n);
       r && u && ((o = r.fn), (s = r.inner), (i = t));
     }
     if (!o) return null;
     let c;
     try {
-      c = Tt(i, n);
+      c = qt(i, n);
     } catch (t) {
       return null;
     }
@@ -4606,7 +4663,7 @@
     const a = (function (t, e, n) {
       const r = (r) => {
           try {
-            const o = Wt(t, r, n, e);
+            const o = Qt(t, r, n, e);
             return Number.isFinite(o) ? o : null;
           } catch (t) {
             return null;
@@ -4641,12 +4698,12 @@
       y.some((t) => Math.abs(t - e) < 1e-9) || y.push(e);
     }
     if (0 === y.length) return null;
-    const d = (function (t) {
+    const N = (function (t) {
         const e = t / Math.PI,
           n = Math.round(e);
         if (Math.abs(e - n) < 1e-9)
           return 0 === n ? "k" : 1 === n ? "kπ" : n + "kπ";
-        const r = Ae(e, 1e-9);
+        const r = Fe(e, 1e-9);
         if (r) {
           const { p: t, q: e } = r;
           return 1 === e
@@ -4657,30 +4714,30 @@
               ? "(1/" + e + ")kπ"
               : "(" + t + "/" + e + ")kπ";
         }
-        return At(e) + "kπ";
+        return Ft(e) + "kπ";
       })(m),
-      N = y.map((t) => {
+      d = y.map((t) => {
         let e = f * t + h,
           n = 0;
         for (; (e > b / 2 || e <= -b / 2) && n++ < 100; )
           e > b / 2 ? (e -= b) : (e += b);
         const o = (function (t, e, n) {
-          const r = Re(t / e),
+          const r = je(t / e),
             o = n / e;
           if (
             r.indexOf("π") >= 0 &&
             Math.abs(o) > 1e-12 &&
-            Re(o).indexOf("π") < 0
+            je(o).indexOf("π") < 0
           )
-            return o > 0 ? r + " - " + At(o) : r + " + " + At(-o);
-          return Re(t / e - o);
+            return o > 0 ? r + " - " + Ft(o) : r + " + " + Ft(-o);
+          return je(t / e - o);
         })(e, f, h);
-        return r + " = " + ("0" === o ? d : o + " + " + d);
+        return r + " = " + ("0" === o ? N : o + " + " + N);
       });
-    return N.join(" ; ");
+    return d.join(" ; ");
   }
-  function Fe(t, e) {
-    const r = bt(
+  function Be(t, e) {
+    const r = dt(
         String(t)
           .trim()
           .replace(/[；;]/g, ";")
@@ -4714,7 +4771,7 @@
           n.push(r);
           continue;
         }
-        const s = Fe(t, e);
+        const s = Be(t, e);
         let i;
         if ("string" == typeof s) i = s;
         else {
@@ -4736,26 +4793,26 @@
       }
     }
     if (u) return r;
-    const a = dt(t);
+    const a = xt(t);
     let f;
     try {
-      f = xt(Mt(a));
+      f = kt(Et(a));
     } catch (t) {
       return !/[=<>]/.test(a) && NaN;
     }
-    const h = Ft(f);
+    const h = Bt(f);
     if (null !== h) {
-      const t = jt(h, e);
+      const t = Ut(h, e);
       if (0 === t.length) {
         for (const t of h) {
           let n, r, o;
           try {
-            n = Tt(t.left, e);
+            n = qt(t.left, e);
           } catch (t) {
             return !1;
           }
           try {
-            r = Tt(t.right, e);
+            r = qt(t.right, e);
           } catch (t) {
             return !1;
           }
@@ -4763,10 +4820,10 @@
           if (
             ((o =
               "=" === t.op
-                ? Rt(n, r)
+                ? jt(n, r)
                 : "!=" === t.op
-                  ? !Rt(n, r)
-                  : le(t.op, n - r)),
+                  ? !jt(n, r)
+                  : fe(t.op, n - r)),
             !o)
           )
             return !1;
@@ -4775,22 +4832,22 @@
       }
       if (h.some((t) => "=" !== t.op)) {
         if (1 === t.length) {
-          const n = ce(h, e, t[0]);
+          const n = he(h, e, t[0]);
           return null == n ? NaN : n;
         }
-        const n = Se(h, t, e);
+        const n = Te(h, t, e);
         return null == n ? NaN : n;
       }
       const n = h.length,
         r = t.length;
       if (1 === n && 1 === r) {
-        const n = qe(h[0].left, h[0].right, e, t[0]);
+        const n = Pe(h[0].left, h[0].right, e, t[0]);
         if (null != n) return n;
         const r = (function (t, e, n, r) {
           const o = (o) => {
               try {
-                const s = Wt(t, o, n, r),
-                  i = Wt(e, o, n, r);
+                const s = Qt(t, o, n, r),
+                  i = Qt(e, o, n, r);
                 return Number.isFinite(s) && Number.isFinite(i) ? s - i : NaN;
               } catch (t) {
                 return NaN;
@@ -4799,10 +4856,10 @@
             s = [],
             i = [-1e4, -100, -10, -1, -0.5, -0.1, 0.1, 0.5, 1, 10, 100, 1e4];
           for (const t of i) {
-            const e = Yt(o, t);
+            const e = Jt(o, t);
             null != e && s.push(e);
           }
-          const u = Kt(o);
+          const u = te(o);
           null != u && s.push(u);
           const l = s.filter(
             (t) => Number.isFinite(t) && Math.abs(o(t)) < 1e-6,
@@ -4812,7 +4869,7 @@
           for (const t of l) c.some((e) => Math.abs(e - t) < 1e-6) || c.push(t);
           return (
             c.sort((t, e) => t - e),
-            c.map((t, e) => (c.length > 1 ? r + m(e + 1) : r) + "=" + At(Qt(t)))
+            c.map((t, e) => (c.length > 1 ? r + m(e + 1) : r) + "=" + Ft(ee(t)))
           );
         })(h[0].left, h[0].right, e, t[0]);
         return null == r ? NaN : r.join(",");
@@ -4832,7 +4889,7 @@
                 ? null
                 : "?" === o.t
                   ? "?"
-                  : "id" === o.t && qt(o.v, e)
+                  : "id" === o.t && Pt(o.v, e)
                     ? o.v
                     : null;
             },
@@ -4841,7 +4898,7 @@
               const n = t[0];
               return "?" === n.t
                 ? "?"
-                : "id" === n.t && qt(n.v, e)
+                : "id" === n.t && Pt(n.v, e)
                   ? n.v
                   : null;
             };
@@ -4877,7 +4934,7 @@
         if (null != t) return t;
       }
       if (n === r && r >= 2) {
-        const n = re(h, t, e);
+        const n = ie(h, t, e);
         return null == n ? NaN : n.join(";");
       }
       return NaN;
@@ -4890,17 +4947,17 @@
       })(f) >= 2;
     if (
       (function (t, e) {
-        return t.some((t) => "id" === t.t && qt(t.v, e));
+        return t.some((t) => "id" === t.t && Pt(t.v, e));
       })(f, e)
     )
       try {
-        const t = Gt(f, e, p);
-        return Ut(t) ? At(It(t)) : Ht(t, p);
+        const t = Wt(f, e, p);
+        return Vt(t) ? Ft(zt(t)) : Yt(t, p);
       } catch (t) {
         if (t && "not a polynomial: function of variable" === t.message)
           try {
-            const t = Gt(f, e, p, !0);
-            return Ut(t) ? At(It(t)) : Ht(t, p);
+            const t = Wt(f, e, p, !0);
+            return Vt(t) ? Ft(zt(t)) : Yt(t, p);
           } catch (t) {
             return a;
           }
@@ -4908,16 +4965,16 @@
       }
     if (p)
       try {
-        const t = Gt(f, e, !0);
-        return Ut(t) ? At(It(t)) : Ht(t, !0);
+        const t = Wt(f, e, !0);
+        return Vt(t) ? Ft(zt(t)) : Yt(t, !0);
       } catch (t) {}
-    return At(Tt(f, e));
+    return Ft(qt(f, e));
   }
   t.extensions.register(
     new (class {
       constructor() {
         (this.unknowns = {}),
-          (this.funcs = kt),
+          (this.funcs = Ot),
           (this.resultReady = !1),
           (this.lastExpr = ""),
           (this.lastRaw = NaN),
@@ -5166,15 +5223,15 @@
         };
       }
       evaluate(t, e) {
-        e && (it = e.target || null);
+        e && (ct = e.target || null);
         const n = String(null == t ? "" : t);
-        if ((ft(), (ut = !1), /SCR\s*\(/i.test(n)))
+        if ((gt(), (at = !1), /SCR\s*\(/i.test(n)))
           try {
-            dt(n);
+            xt(n);
           } catch (t) {}
         let r;
         try {
-          r = Fe(n, this);
+          r = Be(n, this);
         } catch (t) {
           r = NaN;
         }
@@ -5182,8 +5239,8 @@
           Number.isNaN(r) &&
           -1 !== n.indexOf(",") &&
           /[√|∨∧∪∩∈∅]/.test(n)
-          ? ot(n.trim())
-          : ut &&
+          ? ut(n.trim())
+          : at &&
               "number" == typeof r &&
               Number.isFinite(r) &&
               (function (t) {
@@ -5196,20 +5253,20 @@
                     return t === e.length - 1;
                 return !1;
               })(n)
-            ? ((o = r), Number.isFinite(o) ? String(At(100 * o)) + "%" : NaN)
+            ? ((o = r), Number.isFinite(o) ? String(Ft(100 * o)) + "%" : NaN)
             : "string" == typeof r
-              ? ot(r)
+              ? ut(r)
               : r;
         var o;
       }
       compute(t, e) {
         const n = null == t || null == t.EXPRESSION ? "" : t.EXPRESSION;
-        return Z(pt(this.evaluate(n, e)));
+        return D(bt(this.evaluate(n, e)));
       }
       storeResult(t, e) {
         const n = null == t || null == t.EXPRESSION ? "" : t.EXPRESSION,
           r = String(n);
-        (it = (e && e.target) || null),
+        (ct = (e && e.target) || null),
           (this.resultReady = !1),
           (this.lastExpr = r),
           (this.lastRaw = NaN),
@@ -5235,13 +5292,13 @@
                     ? "solution"
                     : "polynomial";
           })(t, n);
-          const o = et(r, n, this.lastKind, this);
-          (this.lastText = L(pt(n))),
-            (this.lastProcess = L(pt(o))),
+          const o = ot(r, n, this.lastKind, this);
+          (this.lastText = Z(bt(n))),
+            (this.lastProcess = Z(bt(o))),
             (this.resultReady = !0);
         } catch (t) {
           (this.lastText = "NaN"),
-            (this.lastProcess = L(et(r, "NaN", "error", this)));
+            (this.lastProcess = Z(ot(r, "NaN", "error", this)));
         }
         return Promise.resolve(this.resultReady);
       }
@@ -5263,7 +5320,7 @@
               const n = e.toLowerCase();
               if ("false" === n || "nan" === n || "假" === e) return !1;
               if ("true" === n || "真" === e) return !0;
-              if (st.has(n) || st.has(e)) return !1;
+              if (lt.has(n) || lt.has(e)) return !1;
               const r = Number(e);
               return !!Number.isNaN(r) || 0 !== r;
             }
@@ -5279,7 +5336,7 @@
             n = Number(null == t ? null : t.EXPONENT);
           if (!Number.isFinite(e) || !Number.isFinite(n)) return NaN;
           const r = Math.pow(e, n);
-          return Number.isFinite(r) ? At(r) : NaN;
+          return Number.isFinite(r) ? Ft(r) : NaN;
         } catch (t) {
           return NaN;
         }
@@ -5289,7 +5346,7 @@
           const e = Number(null == t ? null : t.NUMBER);
           if (!Number.isFinite(e)) return NaN;
           const n = Math.sqrt(e);
-          return Number.isFinite(n) ? At(n) : NaN;
+          return Number.isFinite(n) ? Ft(n) : NaN;
         } catch (t) {
           return NaN;
         }
@@ -5300,7 +5357,7 @@
           return Number.isFinite(e)
             ? Number.isInteger(e)
               ? Math.abs(e)
-              : At(Math.abs(e))
+              : Ft(Math.abs(e))
             : NaN;
         } catch (t) {
           return NaN;
@@ -5311,7 +5368,7 @@
           const e = Number(null == t ? null : t.NUMBER);
           if (!Number.isFinite(e)) return NaN;
           const n = Math.sin(e);
-          return Number.isFinite(n) ? At(n) : NaN;
+          return Number.isFinite(n) ? Ft(n) : NaN;
         } catch (t) {
           return NaN;
         }
@@ -5321,7 +5378,7 @@
           const e = Number(null == t ? null : t.NUMBER);
           if (!Number.isFinite(e)) return NaN;
           const n = Math.cos(e);
-          return Number.isFinite(n) ? At(n) : NaN;
+          return Number.isFinite(n) ? Ft(n) : NaN;
         } catch (t) {
           return NaN;
         }
@@ -5332,7 +5389,7 @@
           if (!Number.isFinite(e)) return NaN;
           if (Math.abs(Math.cos(e)) < 1e-12) return NaN;
           const n = Math.tan(e);
-          return Number.isFinite(n) ? At(n) : NaN;
+          return Number.isFinite(n) ? Ft(n) : NaN;
         } catch (t) {
           return NaN;
         }
@@ -5347,7 +5404,7 @@
           )
             return NaN;
           const r = Math.log(e) / Math.log(n);
-          return Number.isFinite(r) ? At(r) : NaN;
+          return Number.isFinite(r) ? Ft(r) : NaN;
         } catch (t) {
           return NaN;
         }
@@ -5355,7 +5412,7 @@
       setUnknown(t, e) {
         try {
           const n = String((null == t ? "" : t.NAME) || "").trim();
-          if (!nt(n)) return "badname";
+          if (!st(n)) return "badname";
           this.unknowns || (this.unknowns = {});
           const r = String(
             null == (null == t ? null : t.VALUE) ? "" : t.VALUE,
@@ -5378,13 +5435,13 @@
         try {
           const e = null == t ? null : t.NAME,
             r = String(null == e ? "" : e).trim();
-          if ((this.unknowns || (this.unknowns = {}), rt(r))) {
+          if ((this.unknowns || (this.unknowns = {}), it(r))) {
             const t = Object.keys(this.unknowns).sort();
             return t.length
-              ? t.map((t) => t + "=" + String(Z(this.unknowns[t]))).join(", ")
+              ? t.map((t) => t + "=" + String(D(this.unknowns[t]))).join(", ")
               : n;
           }
-          return nt(r) && Object.prototype.hasOwnProperty.call(this.unknowns, r)
+          return st(r) && Object.prototype.hasOwnProperty.call(this.unknowns, r)
             ? this.unknowns[r]
             : "";
         } catch (t) {
@@ -5395,16 +5452,16 @@
         try {
           const e = null == t ? null : t.NAME,
             n = String(null == e ? "" : e).trim();
-          if ((this.unknowns || (this.unknowns = {}), rt(n)))
+          if ((this.unknowns || (this.unknowns = {}), it(n)))
             return void (this.unknowns = {});
-          if (!nt(n)) return;
+          if (!st(n)) return;
           delete this.unknowns[n];
         } catch (t) {}
       }
       defineFunc(t) {
         try {
           const e = String((null == t ? "" : t.NAME) || "").trim();
-          if (!St(e)) return "badname";
+          if (!Tt(e)) return "badname";
           const n = String(
               null == (null == t ? null : t.PARAMS) ? "" : t.PARAMS,
             ).trim(),
@@ -5412,7 +5469,7 @@
           if (r.length < 1 || r.length > 4) return "badparams";
           const o = Object.create(null);
           for (const t of r) {
-            if (!nt(t) || o[t]) return "badparams";
+            if (!st(t) || o[t]) return "badparams";
             o[t] = !0;
           }
           const s = String(
@@ -5420,12 +5477,12 @@
           ).trim();
           if ("" === s) return "badbody";
           try {
-            xt(Mt(dt(s)));
+            kt(Et(xt(s)));
           } catch (t) {
             return "badbody";
           }
           return (
-            this.funcs || (this.funcs = kt),
+            this.funcs || (this.funcs = Ot),
             (function (t, e, n) {
               var r = Object.create(null);
               function o(e) {
@@ -5455,12 +5512,12 @@
           const e = String(
               null == (null == t ? null : t.NAME) ? "" : t.NAME,
             ).trim(),
-            r = this.funcs || kt;
-          if (rt(e)) {
+            r = this.funcs || Ot;
+          if (it(e)) {
             const t = Object.keys(r).sort();
-            return t.length ? t.map((t) => Ot(t, r[t])).join(", ") : n;
+            return t.length ? t.map((t) => Rt(t, r[t])).join(", ") : n;
           }
-          return Object.prototype.hasOwnProperty.call(r, e) ? Ot(e, r[e]) : "";
+          return Object.prototype.hasOwnProperty.call(r, e) ? Rt(e, r[e]) : "";
         } catch (t) {
           return "";
         }
@@ -5470,12 +5527,12 @@
           const e = String(
               null == (null == t ? null : t.NAME) ? "" : t.NAME,
             ).trim(),
-            n = this.funcs || kt;
-          if (rt(e))
+            n = this.funcs || Ot;
+          if (it(e))
             return void Object.keys(n).forEach((t) => {
               delete n[t];
             });
-          if (!St(e)) return;
+          if (!Tt(e)) return;
           delete n[e];
         } catch (t) {}
       }
