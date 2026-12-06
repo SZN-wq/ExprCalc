@@ -27,9 +27,9 @@
 
 | 文件 | SHA-256 |
 |---|---|
-| ExprCalc_26.2.23.apk | `c7f2f73bae228f45a293e3ba96f7150a82e5c6bb389c0d457bfc8b0be6923690` |
-| 完整 Windows 安装包 | `f9bcb29a449186119c3fece964a753b22ea43403c364fdcfb276ec71431ec109` |
-| ExprCalc-Setup-Bootstrap.exe（在线安装器） | `4cff7bd598acc90cdf0bceed55e7ed2a6c520536d3ca99e447db4ab1a46d3378` |
+| ExprCalc_26.2.23.apk | `dbac9d2ece9a4dbb643202ac8429c54bfba0a707db6d3f35c42d84f8f79b4272` |
+| 完整 Windows 安装包 | `524e9ca569d6b7769313b2334bbdd14d20bf6695881623592d7937a8d8a9fb6e` |
+| ExprCalc-Setup-Bootstrap.exe（在线安装器） | `16bfac2ba1dabe13d21bc82fafcd23bd66e447f00467e79afc1ea28db45931be` |
 
 官方签名证书指纹（SHA-256）：`22c465b783ea65182d3d531206a3158826b8a4401e723de09891d44588d19292`
 
