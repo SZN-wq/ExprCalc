@@ -10,26 +10,26 @@
 | 安卓版 | 下载 APK 安装包 | 安装后可离线使用 |
 | Windows 版 | 下载在线安装器（约 7MB） | 双击后从本站联网获取完整包，再打开安装向导选择目录安装 |
 
-安装包与校验账本默认从 [本站下载中心](https://shenzn.de5.net/calc/installer/) 获取（国内直连、无需访问 GitHub）；本仓库的 [Releases](https://github.com/SZN-wq/ExprCalc/releases) 保留完整备份，安装器在无法连接本站时会自动切换到 GitHub。
+安装包与校验账本默认从 [本站下载中心](https://shenzn.de5.net/calc/app/) 获取（国内直连、无需访问 GitHub）；本仓库的 [Releases](https://github.com/SZN-wq/ExprCalc/releases) 保留完整备份，安装器在无法连接本站时会自动切换到 GitHub。
 
 ## 当前版本
 
-**26.2.20**
+**26.2.23**
 
 ## 安装说明
 
 - **安卓**：首次安装需在系统设置中允许「安装未知来源应用」。安装过程中若弹出授权提示，请开启允许后返回，安装会自动继续。
 - **Windows**：下载在线安装器后双击运行，程序会自动联网下载并校验完整安装包，随后打开图形安装向导，可在向导中选择安装目录。
 
-## 校验值（v26.2.20）
+## 校验值（v26.2.23）
 
 下载后可用 SHA-256 核对文件是否完整、未被篡改：
 
 | 文件 | SHA-256 |
 |---|---|
-| ExprCalc_26.2.20.apk | `cee0e5d916938ebd9351426789ebe718c8b7f89e79e9ecd7c4805b4d5ff2adbe` |
-| 完整 Windows 安装包 | `5f5239e5835cd6cd3514f09cb551ef21d8f9a55bd4ff38b80e20b424b3f4aaaa` |
-| ExprCalc-Setup-Bootstrap.exe（在线安装器） | `c4de67db587552939791e40f34a4491a45a3822dca37266f023fbee30b97880d` |
+| ExprCalc_26.2.23.apk | `c7f2f73bae228f45a293e3ba96f7150a82e5c6bb389c0d457bfc8b0be6923690` |
+| 完整 Windows 安装包 | `f9bcb29a449186119c3fece964a753b22ea43403c364fdcfb276ec71431ec109` |
+| ExprCalc-Setup-Bootstrap.exe（在线安装器） | `4cff7bd598acc90cdf0bceed55e7ed2a6c520536d3ca99e447db4ab1a46d3378` |
 
 官方签名证书指纹（SHA-256）：`22c465b783ea65182d3d531206a3158826b8a4401e723de09891d44588d19292`
 
