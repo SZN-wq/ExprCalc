@@ -20,7 +20,7 @@ const SHARE_KEY = [0x3C,0x6B,0x51,0x2E];
 // 校验端点（分段拼接）：默认走本站下载站，GitHub Releases 作备用
 const VERIFY_BASES = [
   'https://shenzn.de5.net/calc/app/verify.json?sharecode=',
-  'https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.24/verify.json?sharecode='
+  'https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.25/verify.json?sharecode='
 ];
 
 function deobf(enc, key) {
@@ -47,8 +47,8 @@ function httpGetVerify(timeoutMs) {
 }
 
 // 当前 exe 版本（与 verify.json 的 exeVersionCode 比较）
-const APP_VERSION = app.getVersion();               // 26.2.24
-const APP_VERSION_CODE = 260224;
+const APP_VERSION = app.getVersion();               // 26.2.25
+const APP_VERSION_CODE = 260225;
 
 let mainWindow = null;
 
@@ -178,6 +178,18 @@ function httpGetWithProgress(url, timeoutMs, onProgress) {
       done(null, Buffer.concat(chunks));
     });
   });
+}
+
+// 更新动作前的轻量网络预检：确认设备能否联网，避免断网时闷头等两轮 9 秒拉账本超时。
+// 同时探测主站极小端点与 GitHub，任一可达即视为联网；2.5 秒短超时快速失败。
+// 只判断连通性，不解析内容；探测失败仅返回 false，由调用方决定提示方式。
+async function netPrecheck() {
+  const probes = [
+    'https://shenzn.de5.net/evaluate/_deploy.json?probe=' + Date.now(),
+    'https://api.github.com/repos/SZN-wq/ExprCalc?probe=' + Date.now()
+  ];
+  const results = await Promise.allSettled(probes.map(function (u) { return httpGet(u, 2500, false); }));
+  return results.some(function (r) { return r.status === 'fulfilled'; });
 }
 
 function jsonValue(json, key) {
@@ -393,11 +405,23 @@ function unzipToDir(zipPath, destDir) {
 }
 
 // 资源更新主流程：检查资源版本 → 下载 → SHA256+RSA 校验 → 解压 → 写状态 → 下次启动生效
-async function checkResUpdate() {
+async function checkResUpdate(silentWhenLatest) {
+  // 更新前先做网络预检：没网时手动检查明确弹窗，自动检查只写日志不打扰
+  const online = await netPrecheck();
+  if (!online) {
+    pushLog('WARN', 'runtime', '资源更新', '网络预检失败：当前未连接网络，跳过资源检查');
+    if (!silentWhenLatest) {
+      dialog.showMessageBox(mainWindow, { type: 'warning', title: '资源更新', message: '当前无法连接网络，请检查网络后重试。' });
+    }
+    return;
+  }
   let json;
   try { json = (await httpGetVerify(9000)).toString('utf-8'); }
   catch (e) {
-    dialog.showMessageBox(mainWindow, { type: 'warning', title: '资源更新', message: '无法连接更新服务器，请检查网络后重试。' });
+    pushLog('WARN', 'runtime', '资源更新', '无法连接更新服务器，跳过资源检查');
+    if (!silentWhenLatest) {
+      dialog.showMessageBox(mainWindow, { type: 'warning', title: '资源更新', message: '无法连接更新服务器，请检查网络后重试。' });
+    }
     return;
   }
   const onlineFp = jsonValue(json, 'fingerprint');
@@ -528,12 +552,25 @@ function deriveDownloadUrl(kind) {
   const slash = beforeQuery.lastIndexOf('/');
   const base = beforeQuery.substring(0, slash + 1);          // https://host/<path>/
   const query = VERIFY_URL.substring(q);                     // ?sharecode=...
-  const name = kind === 'exe' ? 'ExprCalc_26.2.24.exe' : 'ExprCalc_26.2.24.apk';
+  const name = kind === 'exe' ? 'ExprCalc_26.2.25.exe' : 'ExprCalc_26.2.25.apk';
   return base + name + query;
 }
 
 // ===== 自动更新主流程 =====
 async function checkUpdate(silentWhenLatest) {
+  // 更新前先做网络预检：没网时手动检查明确弹窗，自动检查只写日志不打扰
+  const online = await netPrecheck();
+  if (!online) {
+    pushLog('WARN', 'runtime', '软件更新', '网络预检失败：当前未连接网络，跳过更新检查');
+    if (!silentWhenLatest) {
+      dialog.showMessageBox(mainWindow, {
+        type: 'warning', buttons: ['确定'], defaultId: 0, cancelId: 0,
+        title: '未连接网络',
+        message: '当前无法连接网络，请检查网络后重试。'
+      });
+    }
+    return;
+  }
   let json;
   try {
     const buf = await httpGetVerify(9000);
@@ -671,7 +708,7 @@ async function checkUpdate(silentWhenLatest) {
 ipcMain.handle('get-app-info', () => ({ version: APP_VERSION, versionCode: APP_VERSION_CODE }));
 ipcMain.handle('check-update', (_e, silentWhenLatest) => checkUpdate(!!silentWhenLatest));
 ipcMain.handle('get-res-info', () => ({ version: (readResState().version || '26.1.14.0') }));
-ipcMain.handle('check-res-update', () => checkResUpdate());
+ipcMain.handle('check-res-update', (_e, silentWhenLatest) => checkResUpdate(!!silentWhenLatest));
 ipcMain.handle('open-external', (_e, url) => {
   if (typeof url === 'string' && /^https?:\/\//i.test(url)) shell.openExternal(url);
 });
