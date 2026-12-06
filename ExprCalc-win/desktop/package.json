@@ -1,6 +1,6 @@
 {
   "name": "calculator-desktop",
-  "version": "26.2.24",
+  "version": "26.2.25",
   "description": "表达式计算 - Windows 桌面版",
   "main": "main.js",
   "author": "表达式计算",
