@@ -342,7 +342,7 @@
     <img src="icon.png" alt="logo">
     <span class="name">表达式计算</span>
     <button class="helpbtn" id="helpBtn" type="button">功能说明</button>
-    <span class="ver">v26.2.20 · Android 版</span>
+    <span class="ver">v26.2.23 · Android 版</span>
   </div>
 
   <div class="wrap">
@@ -366,7 +366,7 @@
       <div class="upd-panel">
         <div class="upd-row">
           <div class="ui">⬆</div>
-          <div class="um"><div class="ut">软件本体</div><div class="uv">当前版本 <span id="homeAppVer">v26.2.20</span></div></div>
+          <div class="um"><div class="ut">软件本体</div><div class="uv">当前版本 <span id="homeAppVer">v26.2.23</span></div></div>
           <button type="button" class="ubtn" id="homeUpdateApp">检查更新</button>
         </div>
         <div class="upd-row">
@@ -531,6 +531,7 @@
         <ul>
           <li>四则运算 <code>+ − × ÷</code>、括号（含全角 <code>（）［］｛｝</code> 自动归一）、一元负号、小数、科学计数法 <code>1e3</code>。</li>
           <li>乘方 <code>^</code>、平方根 <code>√(…)</code>、绝对值 <code>|…|</code>、三角函数 <code>sin/cos/tan</code>：默认弧度；角度在数字后加 <code>°</code>（或 <code>deg</code>），如 <code>sin30°</code>。</li>
+          <li>向上取整 <code>⌈…⌉</code>（或 <code>ceil(…)</code>）、向下取整 <code>⌊…⌋</code>（或 <code>floor(…)</code>），如 <code>⌈2.3⌉=3</code>、<code>⌊-1.2⌋=-2</code>，可与其它运算嵌套。</li>
           <li>对数 <code>log(x)</code>（默认底 10，即常用对数）与 <code>log(x, 底)</code>（指定底数），如 <code>log(8,2)=3</code>；真数与底数须满足定义域。</li>
           <li>常量 <code>π / e / ∞</code>（别名 <code>pi / inf</code>）；一个算式里出现<strong>多个 π</strong>时保留符号并化简，如 <code>π/6+π/3 → 5π/6</code>。若化简到最简后仍是<strong>多项 π 式</strong>（如 <code>π^31 + 667*π^11</code>），则代入 <code>π≈3.14159…</code> 给出数值，计算过程里可见代入步骤；单一的幂或单项（如 <code>π^5</code>）仍保留符号。</li>
           <li>隐式乘法自动补号：<code>2x</code>、<code>3π</code>、<code>xy</code>（即 <code>x*y</code>）、<code>(x+1)(x-1)</code>。</li>
@@ -563,7 +564,7 @@
         <h3>五、使用提示</h3>
         <ul>
           <li>输入框按 <kbd>Enter</kbd> 或点「计算」即可计算；点示例标签可一键填入。</li>
-          <li>输入框下方的「小键盘」可点击插入数字、字母、<code>+ − × ÷</code>、<code>^</code>、<code>√( )</code>、<code>| |</code>、<code>sin/cos/tan/log</code>、<code>π/e/∞</code> 等，插入到光标处；函数与根号、绝对值会把光标定位到括号内，键盘上方辅助行的最右侧是左右移动与删除键。</li>
+          <li>输入框下方的「小键盘」可点击插入数字、字母、<code>+ − × ÷</code>、<code>^</code>、<code>√( )</code>、<code>| |</code>、<code>sin/cos/tan/log</code>、<code>⌈⌉/⌊⌋</code>（向上/向下取整）、<code>E(</code>（期望）/<code>SCR(</code>（变量引用）、<code>&lt; &gt; ≤ ≥ ≠</code>（关系）、<code>∧ ∨ ∪ ∩ ;</code>（且/或）、<code>%</code>（百分比）、<code>°</code>（角度制记号，默认弧度下输入角度用，如 sin30°）、<code>π/e/∞</code> 等，插入到光标处；函数与根号、绝对值会把光标定位到括号内，键盘上方辅助行的最右侧是左右移动与删除键。</li>
           <li>结果与过程右上角「复制」可拷到剪贴板。</li>
         </ul>
 
