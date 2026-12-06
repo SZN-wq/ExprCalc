@@ -13,6 +13,7 @@
 安装包与校验账本默认从 [本站下载中心](https://shenzn.de5.net/evaluate/app/) 获取（国内直连、无需访问 GitHub）；本仓库的 [Releases](https://github.com/SZN-wq/ExprCalc/releases) 保留完整备份，安装器在无法连接本站时会自动切换到 GitHub。
 
 > **发布目录约定**：网页版与下载资源一律发布到 `evaluate/`（网页入口 `shenzn.de5.net/evaluate/`、资源目录 `shenzn.de5.net/evaluate/app/`），与主页「表达式计算」卡片入口保持一致。
+> **旧文件清理约定**：删除或迁移旧文件时，不直接留空（会导致 404），而是在站点根目录的 `_redirects` 中登记「旧路径 → 新路径」的 301 重定向；涉及 `calc/app/` 这类在线更新资源目录时保持 200 直出、不做重定向，以免 EXE/Bootstrap 的自动更新因不跟随 301 而失效。
 
 ## 当前版本
 
