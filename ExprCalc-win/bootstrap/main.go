@@ -27,7 +27,7 @@ import (
 // 下载源改为个人网页的 calc/app/ 直链目录（manifest + 32 个 zip-split 分片 + 安装器同目录）。
 // 保留 GitHub Release 作为备用源：主源清单拉取失败时自动回退。
 const defaultBase = "https://shenzn.de5.net/calc/app/"
-const fallbackBase = "https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.23/"
+const fallbackBase = "https://github.com/SZN-wq/ExprCalc/releases/download/v26.2.24/"
 const manifestName = "manifest.json"
 const configName = "server.txt"
 
@@ -41,6 +41,7 @@ const (
 	manifestTimeout = 2 * time.Minute  // manifest 很小，超时短一些
 	maxRetries      = 3
 	maxParallel     = 32 // 分片并行下载上限（32 片并发，慢链路聚合带宽更优）
+	maxRedirects    = 5  // 与 EXE 的 httpGet 保持一致，防止跳转环路
 )
 
 type Part struct {
@@ -304,6 +305,8 @@ func resolveBase() string {
 
 // newHTTPClient 不设整体 Timeout：只在连接/握手/响应头阶段设限，
 // 传输阶段由 getWithTimeout 按文件单独控制，慢网也能下完大文件。
+// CheckRedirect 跟随 301/302/303/307/308，限制跳数，并在同源跳转且目标
+// 未带 query 时继承初始 query（保住 sharecode），避免站点迁移后访问码丢失。
 func newHTTPClient() *http.Client {
 	tr := &http.Transport{
 		Proxy: http.ProxyFromEnvironment,
@@ -315,7 +318,24 @@ func newHTTPClient() *http.Client {
 		ResponseHeaderTimeout: 60 * time.Second,
 		IdleConnTimeout:       90 * time.Second,
 	}
-	return &http.Client{Transport: tr}
+	return &http.Client{
+		Transport: tr,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= maxRedirects {
+				return fmt.Errorf("too many redirects")
+			}
+			if req.URL.Scheme != "http" && req.URL.Scheme != "https" {
+				return fmt.Errorf("unsupported protocol: %s", req.URL.Scheme)
+			}
+			if len(via) > 0 {
+				first := via[0].URL
+				if req.URL.Scheme == first.Scheme && req.URL.Host == first.Host && req.URL.RawQuery == "" && first.RawQuery != "" {
+					req.URL.RawQuery = first.RawQuery
+				}
+			}
+			return nil
+		},
+	}
 }
 
 // getWithTimeout 流式下载到 dst，单文件独立超时。
@@ -331,7 +351,7 @@ func getWithTimeout(c *http.Client, url string, timeout time.Duration, dst io.Wr
 		return err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
 	_, err = io.Copy(dst, resp.Body)
@@ -394,17 +414,17 @@ func getRangeWithTimeout(parent context.Context, c *http.Client, url string, tim
 		return err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusPartialContent {
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
-	// 服务器忽略 Range 返回 200：从头覆盖；返回 206：追加续传。
+	// 206 表示服务器接受了 Range：追加续传；其它 2xx（含忽略 Range 的 200）从头覆盖。
 	mode := os.O_WRONLY | os.O_CREATE
 	startDone := offset
-	if resp.StatusCode == http.StatusOK {
+	if resp.StatusCode == http.StatusPartialContent {
+		mode |= os.O_APPEND
+	} else {
 		mode |= os.O_TRUNC
 		startDone = 0 // 从头开始，进度基线归零
-	} else {
-		mode |= os.O_APPEND
 	}
 	f, err := os.OpenFile(path, mode, 0644)
 	if err != nil {
