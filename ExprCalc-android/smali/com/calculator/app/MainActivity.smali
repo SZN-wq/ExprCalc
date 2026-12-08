@@ -196,7 +196,7 @@
 
     const-string v1, "index.html"
 
-    const-string v2, "271e8965967a6897102297d1781636886d03752a4bb6e8a13cd080db7a51bf8f"
+    const-string v2, "25a48538e33d6aa5135301e849f34416567f12e20330a221dfceb92be486f1dc"
 
     filled-new-array {v1, v2}, [Ljava/lang/String;
 
@@ -208,7 +208,7 @@
 
     const-string v1, "renderer.js"
 
-    const-string v2, "12d58fc0dac977385df67db93bba892a4c4dcdea815d5a24c571723914aae6f4"
+    const-string v2, "987e3078fa448e46740a83dd96243f61f965a925f3e637f077989b00ab2175ba"
 
     filled-new-array {v1, v2}, [Ljava/lang/String;
 
