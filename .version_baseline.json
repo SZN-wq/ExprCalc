@@ -1,0 +1,9 @@
+{
+  "apk_version": "26.2.20",
+  "apk_versionCode": 260220,
+  "exe_version": "26.2.20",
+  "exe_versionCode": 260220,
+  "res_version": "1796567819",
+  "contentHash": "3bc07e2807ba8c336f150dd84517afad61b026ee60063253c2768ce2ad1e2f4e",
+  "note": "交付基线：受管源码内容哈希 + 版本码；源码改动后必须 bump 版本才能通过门禁"
+}
